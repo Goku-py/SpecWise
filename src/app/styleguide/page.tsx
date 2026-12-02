@@ -124,7 +124,7 @@ export default function StyleguidePage() {
       <h1 className="text-display">Styleguide</h1>
       <p className="lede mt-3">
         SpecWise design tokens: paper and ink, one ultramarine signal, square panels,
-        hairline rules, Figtree type over JetBrains Mono data.
+        hairline rules, Source Sans 3 type over Jost data.
       </p>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">

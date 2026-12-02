@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next"
-import { Figtree, JetBrains_Mono } from "next/font/google"
+import { Jost, Source_Sans_3 } from "next/font/google"
 import "./globals.css"
 import { Header } from "@/components/layout/header"
 import { Footer } from "@/components/layout/footer"
@@ -10,14 +10,14 @@ import { MOTION_ATTRIBUTE_SCRIPT } from "@/lib/settings"
 import { stringifyJsonLd } from "@/lib/jsonld"
 import { siteUrl } from "@/lib/site-url"
 
-const figtree = Figtree({
-  variable: "--font-figtree",
+const sourceSans = Source_Sans_3({
+  variable: "--font-source-sans",
   subsets: ["latin"],
   display: "swap",
 })
 
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-jetbrains-mono",
+const jost = Jost({
+  variable: "--font-jost",
   subsets: ["latin"],
   display: "swap",
 })
@@ -93,7 +93,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html
       lang="en"
-      className={`${figtree.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${sourceSans.variable} ${jost.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body className="flex min-h-full flex-col bg-background text-foreground">

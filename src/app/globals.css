@@ -4,8 +4,8 @@
    SpecWise — design system
    --------------------------------------------------------------------------
    Editorial paper + ink identity. Ultramarine is the single signal colour;
-   chartreuse is reserved for verified/highlight states. Type pairs Figtree
-   (friendly, high-legibility sans) with JetBrains Mono (data). Panels are
+   chartreuse is reserved for verified/highlight states. Type pairs Source Sans 3
+   (readable interface) with Jost (spec/data details). Panels are
    square, ruled and flat: no elevation, no soft cards. Light is the default
    posture; [data-theme="dark"] is the matched night variant.
 
@@ -245,9 +245,9 @@
   --color-subtle: var(--border);
   --color-text-secondary: var(--muted);
 
-  --font-sans: "Signa", var(--font-figtree), system-ui, sans-serif;
-  --font-mono: "Chalet", var(--font-jetbrains-mono), ui-monospace, monospace;
-  --font-serif: "Signa", var(--font-figtree), system-ui, sans-serif;
+  --font-sans: var(--font-source-sans), "Source Sans 3", system-ui, sans-serif;
+  --font-mono: var(--font-jost), "Jost", system-ui, sans-serif;
+  --font-serif: var(--font-source-sans), "Source Sans 3", system-ui, sans-serif;
 
   --text-caption: var(--font-size-caption);
   --text-caption--line-height: var(--line-height-caption);
@@ -298,7 +298,7 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Display type — Figtree at a confident weight for page identity. */
+/* Display type — Source Sans 3 at a confident weight for page identity. */
 h1,
 h2 {
   font-family: var(--font-sans), system-ui, sans-serif;
@@ -426,7 +426,7 @@ h6 {
 .animate-float { animation: float 3s ease-in-out infinite; }
 
 .font-mono {
-  font-family: var(--font-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-family: var(--font-mono), "Jost", system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
@@ -463,7 +463,7 @@ input[type="number"] {
   background: var(--accent);
 }
 
-/* Hero H1: Figtree, fluid, tight. */
+/* Hero H1: Source Sans 3, fluid, tight. */
 .hero-h1 {
   font-family: var(--font-sans), system-ui, sans-serif;
   font-weight: 600;

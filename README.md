@@ -5,6 +5,8 @@ No spec-sheet archaeology.
 
 ![SpecWise homepage](docs/screenshots/homepage.png)
 
+*The current SpecWise homepage: light-first paper and ink, the verified-shortlist mark, live catalog counts and plain-language starting points.*
+
 ---
 
 ## Design
@@ -14,9 +16,8 @@ ultramarine signal colour and flat, hairline-ruled panels. Product names are
 cleaned of SKU codes and paired with a plain-purpose label; detail pages show
 configurations as “16GB memory · 512GB storage” instead of raw SKU strings.
 
-- **Typography:** Signa for the interface and Chalet for laptop details are
-  mapped in CSS, with Figtree and JetBrains Mono as the shipped fallbacks. The
-  licensed WOFF2 files are not committed; see `public/fonts/README.md`.
+- **Typography:** Source Sans 3 for the interface and Jost for laptop details.
+  Both are self-hosted through `next/font` (SIL Open Font License).
 - **Logo:** the “verified shortlist” mark — two spec rules and a check.
 - **Catalog:** 349 active configurations (221 priced, 128 spec-only). Cards show
   a human name and a purpose label such as “Work laptop” or “Gaming laptop”.
@@ -46,7 +47,7 @@ configurations as “16GB memory · 512GB storage” instead of raw SKU strings.
 | Layer | Technology |
 |---|---|
 | Framework | Next.js 16 (App Router) |
-| UI | React 19, Tailwind CSS v4, Lucide icons, Figtree + JetBrains Mono fallbacks |
+| UI | React 19, Tailwind CSS v4, Lucide icons, Source Sans 3 + Jost |
 | 3D | Three.js, React Three Fiber v9, Drei (optional detail-page explorer) |
 | Animation | Motion |
 | State | Zustand 5 |
