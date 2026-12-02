@@ -1,76 +1,197 @@
 @import "tailwindcss";
 
-/* ponytail: class-based dark mode for theme toggle */
-@custom-variant dark (&:where(.dark, .dark *));
+/* ==========================================================================
+   SpecWise — design system
+   --------------------------------------------------------------------------
+   Editorial paper + ink identity. Ultramarine is the single signal colour;
+   chartreuse is reserved for verified/highlight states. Type pairs Figtree
+   (friendly, high-legibility sans) with JetBrains Mono (data). Panels are
+   square, ruled and flat: no elevation, no soft cards. Light is the default
+   posture; [data-theme="dark"] is the matched night variant.
 
-/* ── Dark palette (default; also the no-JS posture) ───────────────────
-   Tokens live at :root permanently. Light overrides apply under
-   [data-theme="light"], set pre-paint by the no-flash script. */
-:root {
-  color-scheme: dark;
-  --background: #090A0F;
-  --foreground: #F3F4F6;
-  --card: #12141C;
-  --card-hover: #1A1D28;
-  --border: #1F2430;
-  --border-strong: #343B4D;
-  --muted: #9CA3AF;
-  --text-tertiary: #6B7280;
-  --accent: #FF5500;
-  --accent-hover: #E04B00;
-  --accent-success: #00D26A;
-  --accent-warning: #FFB800;
-  --accent-danger: #FF3B30;
-  --secondary: #1A1D28;
-  --secondary-soft: #252938;
-  --ring: #FF5500;
-  /* P0 landing accents (additive — existing tokens untouched) */
-  --electric: #38E1FF;
-  --violet: #7C6CFF;
-  /* Radius scale */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
-  /* Elevation */
-  --shadow-elev-1: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 16px rgb(0 0 0 / 0.3);
-  --shadow-elev-2: 0 2px 4px rgb(0 0 0 / 0.5), 0 12px 40px rgb(0 0 0 / 0.4);
-  --glow-electric: 0 0 0 1px rgb(56 225 255 / 0.25), 0 8px 32px rgb(56 225 255 / 0.12);
-  /* Hero 3D backdrop grid line color (theme-aware; used via inline style). */
-  --hero-grid: rgb(255 255 255 / 0.045);
+   Legacy token names (--background, --card, --accent, --m3-*) stay mapped so
+   existing call sites keep working while the whole product shifts.
+   ========================================================================== */
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Light — paper, ink, ultramarine. Also explicit for nested previews. */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  --paper: #f3efe4;
+  --panel: #faf7ee;
+  --panel-hover: #efe9da;
+  --ink: #15140f;
+  --ink-muted: #5c574b;
+  --ink-tertiary: #837c6c;
+  --rule: #d7d0be;
+  --rule-strong: #a79e8a;
+  --signal: #1b35d6;
+  --signal-hover: #1427a8;
+  --signal-soft: #e4e8ff;
+  --signal-ink: #101c7a;
+  --highlight: #d9f26a;
+  --highlight-ink: #1a2000;
+  --success: #146c43;
+  --warning: #8a5100;
+  --danger: #b42318;
+  --on-signal: #ffffff;
+
+  /* M3 naming kept for compatibility with existing components. */
+  --m3-primary: var(--signal);
+  --m3-on-primary: var(--on-signal);
+  --m3-primary-container: var(--signal-soft);
+  --m3-on-primary-container: var(--signal-ink);
+  --m3-secondary: #6f6a5c;
+  --m3-on-secondary: #ffffff;
+  --m3-secondary-container: var(--signal-soft);
+  --m3-on-secondary-container: var(--signal-ink);
+  --m3-tertiary: #00658c;
+  --m3-tertiary-container: #d9eef5;
+  --m3-on-tertiary-container: #063746;
+  --m3-error: var(--danger);
+  --m3-on-error: #ffffff;
+  --m3-error-container: #fbe4e1;
+  --m3-on-error-container: #5f120c;
+
+  --m3-surface: var(--paper);
+  --m3-surface-dim: #e6dfcf;
+  --m3-surface-container-lowest: #fffdf7;
+  --m3-surface-container-low: var(--panel);
+  --m3-surface-container: #f5f0e3;
+  --m3-surface-container-high: var(--panel-hover);
+  --m3-surface-container-highest: #e7e0cf;
+  --m3-on-surface: var(--ink);
+  --m3-on-surface-variant: var(--ink-muted);
+  --m3-outline: var(--ink-tertiary);
+  --m3-outline-variant: var(--rule);
+  --m3-inverse-surface: var(--ink);
+  --m3-inverse-on-surface: var(--paper);
+
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--panel);
+  --card-hover: var(--panel-hover);
+  --border: var(--rule);
+  --border-strong: var(--rule-strong);
+  --muted: var(--ink-muted);
+  --text-tertiary: var(--ink-tertiary);
+  --accent: var(--signal);
+  --accent-hover: var(--signal-hover);
+  --accent-success: var(--success);
+  --accent-warning: var(--warning);
+  --accent-danger: var(--danger);
+  --secondary: var(--signal-soft);
+  --secondary-soft: #e9e3d4;
+  --ring: var(--signal);
+  --electric: #00658c;
+  --violet: #5b21b6;
+
+  /* Flat system: elevation is a rule, never a shadow. */
+  --shadow-elev-1: none;
+  --shadow-elev-2: none;
+  --shadow-elev-3: none;
+  --glow-electric: none;
+  --hero-grid: rgb(21 20 15 / 0.05);
+
+  --font-size-caption: 0.75rem;
+  --font-size-label: 0.875rem;
+  --font-size-body: 1rem;
+  --font-size-lead: 1.1875rem;
+  --font-size-title: 1.5rem;
+  --font-size-heading: 2.25rem;
+  --font-size-display: clamp(2.5rem, 4.5vw + 0.5rem, 4.25rem);
+
+  --line-height-caption: 1.5;
+  --line-height-label: 1.4;
+  --line-height-body: 1.6;
+  --line-height-lead: 1.5;
+  --line-height-title: 1.2;
+  --line-height-heading: 1.04;
+  --line-height-display: 0.96;
+
+  --space-gutter: 1rem;
+  --space-page: 2rem;
+  --space-section: 5rem;
 }
 
-/* ── Light palette (intentional warm paper — not an inversion) ─────────
-   Warm paper background, near-white cards kept quiet with warm borders,
-   orange accent deepened for contrast on light, soft elevations. */
-:root[data-theme="light"] {
-  color-scheme: light;
-  --background: #FAF7F1;
-  --foreground: #1B1D24;
-  --card: #FFFDF8;
-  --card-hover: #F4EEE1;
-  --border: #E5DBC6;
-  --border-strong: #C9BB9C;
-  --muted: #596071;
-  --text-tertiary: #8B91A1;
-  --accent: #D94800;
-  --accent-hover: #B93B00;
-  --accent-success: #0E9F5D;
-  --accent-warning: #96690A;
-  --accent-danger: #D92D20;
-  --secondary: #F1E9D7;
-  --secondary-soft: #E6D9BE;
-  --ring: #D94800;
-  --electric: #0E7FA8;
-  --violet: #5B4FD6;
-  --shadow-elev-1: 0 1px 2px rgb(60 45 20 / 0.07), 0 4px 16px rgb(60 45 20 / 0.06);
-  --shadow-elev-2: 0 2px 4px rgb(60 45 20 / 0.09), 0 12px 40px rgb(60 45 20 / 0.1);
-  --glow-electric: 0 0 0 1px rgb(14 127 168 / 0.22), 0 8px 32px rgb(14 127 168 / 0.1);
-  --hero-grid: rgb(27 29 36 / 0.06);
+/* Dark — ink paper, paper type, lit ultramarine. */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --paper: #101110;
+  --panel: #171814;
+  --panel-hover: #1f211b;
+  --ink: #ece8dc;
+  --ink-muted: #a9a394;
+  --ink-tertiary: #7e796c;
+  --rule: #33352b;
+  --rule-strong: #56594a;
+  --signal: #92a6ff;
+  --signal-hover: #b4c1ff;
+  --signal-soft: #1c2350;
+  --signal-ink: #dde3ff;
+  --highlight: #c9e85b;
+  --highlight-ink: #1a2000;
+  --success: #6fd39a;
+  --warning: #f2c066;
+  --danger: #ff9b90;
+  --on-signal: #0b1030;
+
+  --m3-primary: var(--signal);
+  --m3-on-primary: var(--on-signal);
+  --m3-primary-container: var(--signal-soft);
+  --m3-on-primary-container: var(--signal-ink);
+  --m3-secondary: #b6b09f;
+  --m3-on-secondary: #23241d;
+  --m3-secondary-container: var(--signal-soft);
+  --m3-on-secondary-container: var(--signal-ink);
+  --m3-tertiary: #7cd4f0;
+  --m3-tertiary-container: #123945;
+  --m3-on-tertiary-container: #cdeef7;
+  --m3-error: var(--danger);
+  --m3-on-error: #3b0905;
+  --m3-error-container: #4c1510;
+  --m3-on-error-container: #ffd9d4;
+
+  --m3-surface: var(--paper);
+  --m3-surface-dim: #0c0d0b;
+  --m3-surface-container-lowest: #0b0c0a;
+  --m3-surface-container-low: var(--panel);
+  --m3-surface-container: #1c1e18;
+  --m3-surface-container-high: var(--panel-hover);
+  --m3-surface-container-highest: #262820;
+  --m3-on-surface: var(--ink);
+  --m3-on-surface-variant: var(--ink-muted);
+  --m3-outline: var(--ink-tertiary);
+  --m3-outline-variant: var(--rule);
+  --m3-inverse-surface: var(--ink);
+  --m3-inverse-on-surface: var(--paper);
+
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--panel);
+  --card-hover: var(--panel-hover);
+  --border: var(--rule);
+  --border-strong: var(--rule-strong);
+  --muted: var(--ink-muted);
+  --text-tertiary: var(--ink-tertiary);
+  --accent: var(--signal);
+  --accent-hover: var(--signal-hover);
+  --accent-success: var(--success);
+  --accent-warning: var(--warning);
+  --accent-danger: var(--danger);
+  --secondary: var(--signal-soft);
+  --secondary-soft: #22241d;
+  --ring: var(--signal);
+  --electric: #7cd4f0;
+  --violet: #c4b5fd;
+  --hero-grid: rgb(236 232 220 / 0.05);
 }
 
 @theme inline {
-  /* Legacy names — keep mapped so existing components compile unchanged */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -89,125 +210,226 @@
   --color-ring: var(--ring);
   --color-electric: var(--electric);
   --color-violet: var(--violet);
+  --color-highlight: var(--highlight);
+  --color-highlight-ink: var(--highlight-ink);
+  --color-paper: var(--paper);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
 
-  /* New explicit names — the rest of the build should prefer these.
-     NOTE: `text-secondary` resolves to the legacy --color-secondary
-     (#1A1D28) by exact-key lookup; use `text-text-secondary` for the
-     muted value (#9CA3AF). */
-  --color-surface: var(--card);
-  --color-elevated: var(--card-hover);
-  --color-interactive: var(--secondary-soft);
+  --color-primary: var(--m3-primary);
+  --color-on-primary: var(--m3-on-primary);
+  --color-primary-container: var(--m3-primary-container);
+  --color-on-primary-container: var(--m3-on-primary-container);
+  --color-secondary-container: var(--m3-secondary-container);
+  --color-on-secondary-container: var(--m3-on-secondary-container);
+  --color-tertiary: var(--m3-tertiary);
+  --color-tertiary-container: var(--m3-tertiary-container);
+  --color-on-tertiary-container: var(--m3-on-tertiary-container);
+  --color-surface: var(--m3-surface);
+  --color-surface-container-lowest: var(--m3-surface-container-lowest);
+  --color-surface-container-low: var(--m3-surface-container-low);
+  --color-surface-container: var(--m3-surface-container);
+  --color-surface-container-high: var(--m3-surface-container-high);
+  --color-surface-container-highest: var(--m3-surface-container-highest);
+  --color-on-surface: var(--m3-on-surface);
+  --color-on-surface-variant: var(--m3-on-surface-variant);
+  --color-outline: var(--m3-outline);
+  --color-outline-variant: var(--m3-outline-variant);
+  --color-error: var(--m3-error);
+  --color-error-container: var(--m3-error-container);
+  --color-on-error-container: var(--m3-on-error-container);
+
+  --color-elevated: var(--m3-surface-container-high);
+  --color-interactive: var(--m3-surface-container-highest);
   --color-border-subtle: var(--border);
-  --color-subtle: var(--border); /* required so the `border-subtle` class resolves */
+  --color-subtle: var(--border);
   --color-text-secondary: var(--muted);
 
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-jetbrains-mono);
+  --font-sans: "Signa", var(--font-figtree), system-ui, sans-serif;
+  --font-mono: "Chalet", var(--font-jetbrains-mono), ui-monospace, monospace;
+  --font-serif: "Signa", var(--font-figtree), system-ui, sans-serif;
+
+  --text-caption: var(--font-size-caption);
+  --text-caption--line-height: var(--line-height-caption);
+  --text-label: var(--font-size-label);
+  --text-label--line-height: var(--line-height-label);
+  --text-body: var(--font-size-body);
+  --text-body--line-height: var(--line-height-body);
+  --text-lead: var(--font-size-lead);
+  --text-lead--line-height: var(--line-height-lead);
+  --text-title: var(--font-size-title);
+  --text-title--line-height: var(--line-height-title);
+  --text-heading: var(--font-size-heading);
+  --text-heading--line-height: var(--line-height-heading);
+  --text-display: var(--font-size-display);
+  --text-display--line-height: var(--line-height-display);
+
+  --spacing-gutter: var(--space-gutter);
+  --spacing-page: var(--space-page);
+  --spacing-section: var(--space-section);
+
+  /* Square system. Pills stay opt-in through rounded-full. */
+  --radius-xs: 0px;
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 2px;
+  --radius-2xl: 2px;
+  --radius-3xl: 2px;
+  --radius-4: 0px;
+  --radius-8: 2px;
+  --radius-12: 2px;
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--border) transparent; /* border-subtle token (alias of --border) */
+  scrollbar-color: var(--rule) transparent;
+}
+
+html {
+  background: var(--background);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 1rem;
+  text-rendering: optimizeLegibility;
+}
+
+/* Display type — Figtree at a confident weight for page identity. */
+h1,
+h2 {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-weight: 600 !important;
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(2.25rem, 4vw + 1rem, 4.25rem);
+  line-height: 1.02;
+}
+
+h3,
+h4,
+h5,
+h6 {
+  text-wrap: balance;
 }
 
 ::selection {
-  background: var(--accent);
-  color: var(--background); /* dark text on accent for contrast */
+  background: var(--highlight);
+  color: var(--highlight-ink);
 }
 
-/* .hairline — 1px top border for table rows / dividers (border-subtle value) */
+/* --------------------------------------------------------------------------
+   SpecWise utilities
+   -------------------------------------------------------------------------- */
+
+/* Hairline divider between list rows / table cells. */
 @utility hairline {
   border-top: 1px solid var(--border);
 }
 
-/* Quiz glow utilities — additive, palette untouched (hybrid design polish) */
-@utility glow-accent {
-  box-shadow: 0 0 0 1px rgb(255 85 0 / 0.3), 0 8px 32px rgb(255 85 0 / 0.14);
+/* Flat panel: ruled, paper-filled, square. */
+@utility panel {
+  background: var(--card);
+  border: 1px solid var(--border);
 }
 
+@utility panel-hover {
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+@utility panel-hover-on {
+  background: var(--card-hover);
+  border-color: var(--border-strong);
+}
+
+/* Small mono overline, e.g. "METHOD". */
+@utility kicker {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+/* Faint engineering grid for hero / empty surfaces. */
+@utility grid-paper {
+  background-image:
+    linear-gradient(to right, var(--hero-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--hero-grid) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* Underline that behaves like a registration mark. */
+@utility link-rule {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--border-strong);
+  transition: color 150ms ease, text-decoration-color 150ms ease;
+}
+@utility link-rule-hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+
+/* Data caption used above specs / prices. */
+@utility data-label {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* --------------------------------------------------------------------------
+   Motion
+   -------------------------------------------------------------------------- */
 @keyframes fade-in {
-  from { opacity: 0; transform: translateY(12px); }
+  from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
-
 @keyframes slide-up {
-  from { opacity: 0; transform: translateY(24px); }
+  from { opacity: 0; transform: translateY(20px); }
   to { opacity: 1; transform: translateY(0); }
 }
-
 @keyframes fade-up {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
-
 @keyframes scale-in {
-  from { opacity: 0; transform: scale(0.95); }
+  from { opacity: 0; transform: scale(0.98); }
   to { opacity: 1; transform: scale(1); }
 }
-
 @keyframes slide-in-right {
-  from { opacity: 0; transform: translateX(12px); }
+  from { opacity: 0; transform: translateX(10px); }
   to { opacity: 1; transform: translateX(0); }
 }
-
-@keyframes glow-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 85, 0, 0.15); }
-  50% { box-shadow: 0 0 0 8px rgba(255, 85, 0, 0); }
-}
-
-@keyframes glow-pulse-success {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(0, 210, 106, 0.15); }
-  50% { box-shadow: 0 0 0 8px rgba(0, 210, 106, 0); }
-}
-
-.animate-fade-in {
-  animation: fade-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.animate-slide-up {
-  animation: slide-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.animate-scale-in {
-  animation: scale-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.animate-slide-in-right {
-  animation: slide-in-right 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.animate-float {
-  animation: float 3s ease-in-out infinite;
-}
-
 @keyframes float {
   0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-6px); }
+  50% { transform: translateY(-5px); }
 }
 
-.animate-glow-pulse {
-  animation: glow-pulse 2s ease-in-out infinite;
-}
+.animate-fade-in { animation: fade-in 0.35s cubic-bezier(0.2, 0, 0, 1) forwards; }
+.animate-slide-up { animation: slide-up 0.45s cubic-bezier(0.2, 0, 0, 1) forwards; }
+.animate-scale-in { animation: scale-in 0.25s cubic-bezier(0.2, 0, 0, 1) forwards; }
+.animate-slide-in-right { animation: slide-in-right 0.25s cubic-bezier(0.2, 0, 0, 1) forwards; }
+.animate-float { animation: float 3s ease-in-out infinite; }
 
-.animate-glow-pulse-success {
-  animation: glow-pulse-success 2s ease-in-out infinite;
-}
-
-/* Mono font utilities */
 .font-mono {
   font-family: var(--font-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Number inputs: hide browser-native spinners for a clean system look.
-   type="number" semantics are fully preserved — keyboard entry, ArrowUp /
-   ArrowDown stepping, min/max validation, and mobile numeric keyboards
-   keep working; only the outdated spinner chrome is removed. */
 input[type="number"]::-webkit-outer-spin-button,
 input[type="number"]::-webkit-inner-spin-button {
   -webkit-appearance: none;
@@ -218,30 +440,45 @@ input[type="number"] {
   appearance: textfield;
 }
 
-/* ── P0 landing typography ─────────────────────────────────────────── */
-/* Eyebrow: mono 12px uppercase kickers above section titles. */
+/* --------------------------------------------------------------------------
+   Typography helpers
+   -------------------------------------------------------------------------- */
+
+/* Eyebrow / overline: mono section label with a leading rule. */
 .eyebrow {
-  font-family: var(--font-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
   color: var(--muted);
 }
+.eyebrow::before {
+  content: "";
+  width: 1.75rem;
+  height: 1px;
+  background: var(--accent);
+}
 
-/* Hero H1: Geist 800, fluid 2.5rem → 4.25rem, tight tracking. */
+/* Hero H1: Figtree, fluid, tight. */
 .hero-h1 {
-  font-weight: 800;
-  font-size: clamp(2.5rem, 5vw + 1rem, 4.25rem);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-weight: 600;
+  font-size: clamp(2.4rem, 5vw + 0.25rem, 4.5rem);
   letter-spacing: -0.03em;
-  line-height: 1.05;
+  line-height: 0.98;
   color: var(--foreground);
 }
 
-/* Lede: 16–18px muted intro paragraph. */
+/* Lede: 17–19px muted intro with editorial measure. */
 .lede {
-  font-size: clamp(1rem, 0.5vw + 0.875rem, 1.125rem);
-  line-height: 1.6;
+  font-size: clamp(1.0625rem, 0.35vw + 1rem, 1.1875rem);
+  line-height: 1.55;
   color: var(--muted);
+  max-width: 42rem;
 }
 
 /* Skip link: visually hidden until keyboard focus. */
@@ -251,10 +488,12 @@ input[type="number"] {
   top: 0;
   z-index: 100;
   padding: 0.75rem 1rem;
-  background: var(--card);
-  color: var(--foreground);
-  font-size: 0.875rem;
-  border-radius: 0 0 var(--radius-md) 0;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-mono), monospace;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
 }
 .skip-link:focus-visible {
   left: 0;
@@ -262,8 +501,101 @@ input[type="number"] {
   outline-offset: 2px;
 }
 
-/* Respect users who prefer reduced motion: collapse animations/transitions
-   and disable smooth scrolling (WCAG 2.3.3 / 2.2.2). */
+/* --------------------------------------------------------------------------
+   Long-form pages (methodology, about, legal)
+   -------------------------------------------------------------------------- */
+@utility prose-manual {
+  & h1 {
+    font-size: clamp(2.25rem, 3vw + 1rem, 3.5rem);
+  }
+  & h2 {
+    font-family: var(--font-sans), system-ui, sans-serif;
+    font-size: clamp(1.5rem, 1.2vw + 1rem, 2rem);
+    font-weight: 600 !important;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    color: var(--foreground);
+    margin-top: 0;
+  }
+  & h2 + p,
+  & h2 + ul,
+  & h2 + ol,
+  & h2 + div,
+  & h2 + dl {
+    margin-top: 0.9rem;
+  }
+  & h3 {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+  & p,
+  & li,
+  & dd {
+    color: var(--muted);
+    font-size: 0.9375rem;
+    line-height: 1.75;
+  }
+  & strong {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+  & a {
+    color: var(--accent);
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--border-strong);
+  }
+  & a:hover {
+    text-decoration-color: var(--accent);
+  }
+  & section {
+    margin-top: 2.75rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--border);
+  }
+  & > section:first-child {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+  & ul,
+  & ol {
+    padding-left: 1.25rem;
+  }
+  & ul {
+    list-style: square;
+  }
+  & ol {
+    list-style: decimal;
+  }
+  & table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+  & th {
+    font-family: var(--font-mono), monospace;
+    font-size: 0.625rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: left;
+  }
+  & th,
+  & td {
+    border-bottom: 1px solid var(--border);
+    padding: 0.65rem 0.75rem;
+    vertical-align: top;
+  }
+  & thead {
+    background: var(--card);
+  }
+}
+
+/* Respect reduced motion: collapse animations/transitions. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -271,4 +603,14 @@ input[type="number"] {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+[data-reduce-motion="true"] {
+  scroll-behavior: auto !important;
+}
+[data-reduce-motion="true"] *, [data-reduce-motion="true"] *::before, [data-reduce-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
 }

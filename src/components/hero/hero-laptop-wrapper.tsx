@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import type { PointerState } from "../three/hero-laptop-scene";
 import { HARDWARE_VOCAB, WORKLOAD_HIGHLIGHTS, type PartId } from "../three/workload-highlights";
-import { WORKLOAD_IDS } from "../landing/data/illustrative-picks";
+import { WORKLOAD_IDS } from "@/lib/workloads";
 import type { WorkloadId } from "@/lib/recommend/v3/types";
 import { useWorkload } from "../landing/workload-context";
 
@@ -107,6 +107,7 @@ export function HeroLaptopWrapper() {
 
   useEffect(() => {
     if (reduced) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- pause the highlight cycle when reduced motion is on
       setActiveId(null);
       return;
     }
@@ -128,6 +129,7 @@ export function HeroLaptopWrapper() {
   // explode). rAF-throttled; updates state only when the bucket changes.
   useEffect(() => {
     if (reduced) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reduced motion pins the stage to its initial value
       setStage("Assembled laptop");
       return;
     }
@@ -178,7 +180,7 @@ export function HeroLaptopWrapper() {
   return (
     <figure
       ref={figureRef}
-      className="overflow-hidden rounded border border-border bg-card"
+      className="overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-elev-1)] ring-1 ring-border/60"
       style={{ boxShadow: "var(--shadow-elev-1)" }}
     >
       <div
@@ -206,7 +208,7 @@ export function HeroLaptopWrapper() {
           className="absolute inset-0 h-full w-full"
         />
       </div>
-      <figcaption className="border-t border-border px-4 py-3 font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
+      <figcaption className="border-t border-border px-4 py-3 text-xs text-muted">
         {caption}
       </figcaption>
     </figure>

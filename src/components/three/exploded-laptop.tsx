@@ -40,6 +40,7 @@ const ALU = "#3B414E"
 /** Procedural studio reflections so metals read as metal (no HDR fetch). */
 function StudioEnv() {
   const { gl, scene } = useThree()
+  /* eslint-disable react-hooks/immutability -- R3F: assigning scene.environment is the three.js API */
   useEffect(() => {
     const pmrem = new THREE.PMREMGenerator(gl)
     const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
@@ -51,6 +52,7 @@ function StudioEnv() {
       pmrem.dispose()
     }
   }, [gl, scene])
+  /* eslint-enable react-hooks/immutability */
   return null
 }
 
@@ -378,7 +380,7 @@ export default function ExplodedLaptop({
   return (
     <div
       ref={wrapperRef}
-      className="h-80 rounded border border-border bg-card"
+      className="h-80 rounded-2xl bg-card ring-1 ring-border/60"
     >
       <Canvas
         dpr={[1, 1.75]}

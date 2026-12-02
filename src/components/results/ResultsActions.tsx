@@ -57,9 +57,9 @@ export function ResultsActions({ profile }: { profile: CanonicalProfile | null }
   }
 
   return (
-    <div className="mt-6 flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-2">
       <Link href="/quiz" className={buttonVariants()}>
-        Change my priorities
+        Change priorities
       </Link>
       {profile && (
         <button
@@ -67,7 +67,7 @@ export function ResultsActions({ profile }: { profile: CanonicalProfile | null }
           onClick={copyLink}
           className={buttonVariants({ variant: "outline" })}
         >
-          {copied ? "Answers link copied" : "Copy answers link"}
+          {copied ? "Answers link copied" : "Copy answer link"}
         </button>
       )}
       {compareIds.length >= 2 && (

@@ -17,14 +17,18 @@ import {
   type RivalSuggestion,
 } from "@/components/compare/compare-table";
 import { ComparePersonalization } from "@/components/compare/compare-personalization";
+import { buttonVariants } from "@/components/ui/button";
 import type { LaptopDetail, PriceEntry } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Compare Laptops — SpecWise",
+  title: "Compare Laptops - SpecWise",
   description:
     "Side-by-side comparison of laptops: specs, prices, and trade-offs.",
+  // Query-driven tool page: keep it out of the index; canonical pair URLs
+  // under /compare/[slugs] are the indexable comparison surface.
+  robots: { index: false, follow: true },
 };
 
 /**
@@ -121,23 +125,44 @@ function Shell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+    <div className="mx-auto max-w-[88rem] px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
       <Link
         href="/laptops"
-        className="mb-6 inline-flex items-center gap-1.5 text-sm text-muted transition hover:text-foreground"
+        className="link-rule link-rule-hover mb-6 inline-flex min-h-9 items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted"
       >
-        <ArrowLeft className="h-4 w-4" /> Back to browse
+        <ArrowLeft className="h-3.5 w-3.5" /> Back to catalog
       </Link>
-      <header className="mb-6">
-        <p className="font-mono text-[10px] uppercase tracking-wider text-accent">
-          Side-by-side comparison
-        </p>
-        <h1 className="mt-1 text-2xl font-bold text-foreground sm:text-3xl">
-          {title}
-        </h1>
-        <p className="mt-1 text-sm text-muted">{sub}</p>
+      <header className="mb-8 border-b border-border pb-6">
+        <p className="kicker mb-3">Side-by-side</p>
+        <h1 className="text-heading text-foreground">{title}</h1>
+        <p className="mt-2 text-sm text-muted">{sub}</p>
       </header>
       {children}
+    </div>
+  );
+}
+
+function CompareEmpty({
+  index,
+  title,
+  body,
+  children,
+}: {
+  index: string;
+  title: string;
+  body: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="mx-auto max-w-xl border border-border bg-card">
+      <div className="border-b border-border px-6 py-3">
+        <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">{index}</p>
+      </div>
+      <div className="px-6 py-8">
+        <h2 className="font-serif text-3xl text-foreground">{title}</h2>
+        <p className="mt-3 text-sm leading-relaxed text-muted">{body}</p>
+        <div className="mt-6 flex flex-wrap gap-2">{children}</div>
+      </div>
     </div>
   );
 }
@@ -160,29 +185,18 @@ export default async function ComparePage({
         title="Compare laptops"
         sub="Side-by-side specs and regional prices for up to three laptops."
       >
-        <div className="rounded border border-border bg-card p-8 text-center shadow-sm">
-          <h2 className="text-xl font-semibold text-foreground">
-            No laptops selected
-          </h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-muted">
-            Take the quiz to get matched laptops, or browse the catalog and
-            open any laptop to start a comparison.
-          </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-2">
-            <Link
-              href="/quiz"
-              className="rounded bg-accent px-4 py-2 text-sm font-medium text-background transition hover:opacity-90"
-            >
-              Take the quiz
-            </Link>
-            <Link
-              href="/laptops"
-              className="rounded border border-border px-4 py-2 text-sm text-foreground transition hover:text-accent"
-            >
-              Browse laptops
-            </Link>
-          </div>
-        </div>
+        <CompareEmpty
+          index="No units selected / 00"
+          title="Nothing on the bench yet"
+          body="Take the match to get a short list, or browse the catalog and open any laptop to start a comparison."
+        >
+          <Link href="/quiz" className={buttonVariants()}>
+            Start the match
+          </Link>
+          <Link href="/laptops" className={buttonVariants({ variant: "outline" })}>
+            Browse the catalog
+          </Link>
+        </CompareEmpty>
       </Shell>
     );
   }
@@ -219,20 +233,15 @@ export default async function ComparePage({
         title="Compare laptops"
         sub="Side-by-side specs and regional prices for up to three laptops."
       >
-        <div className="rounded border border-border bg-card p-8 text-center shadow-sm">
-          <h2 className="text-xl font-semibold text-foreground">
-            Catalog unavailable right now
-          </h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-muted">
-            We could not load laptop details. Please try again later.
-          </p>
-          <Link
-            href="/laptops"
-            className="mt-6 inline-block rounded border border-border px-4 py-2 text-sm text-foreground transition hover:text-accent"
-          >
-            Browse laptops
+        <CompareEmpty
+          index="Catalog unavailable / 00"
+          title="The catalog is offline"
+          body="We could not load laptop details. Please try again in a moment."
+        >
+          <Link href="/laptops" className={buttonVariants({ variant: "outline" })}>
+            Browse the catalog
           </Link>
-        </div>
+        </CompareEmpty>
       </Shell>
     );
   }
@@ -243,26 +252,18 @@ export default async function ComparePage({
         title="Compare laptops"
         sub="Side-by-side specs and regional prices for up to three laptops."
       >
-        <div className="rounded border border-border bg-card p-8 text-center shadow-sm">
-          <h2 className="text-xl font-semibold text-foreground">
-            These laptops are not listed
-          </h2>
-          <p className="mt-2 text-sm text-muted">Not listed: {missingIds.join(", ")}</p>
-          <div className="mt-6 flex flex-wrap justify-center gap-2">
-            <Link
-              href="/results"
-              className="rounded bg-accent px-4 py-2 text-sm font-medium text-background transition hover:opacity-90"
-            >
-              Back to results
-            </Link>
-            <Link
-              href="/laptops"
-              className="rounded border border-border px-4 py-2 text-sm text-foreground transition hover:text-accent"
-            >
-              Browse laptops
-            </Link>
-          </div>
-        </div>
+        <CompareEmpty
+          index="Not listed / 00"
+          title="These laptops are not listed"
+          body={`Not listed: ${missingIds.join(", ")}`}
+        >
+          <Link href="/results" className={buttonVariants()}>
+            Back to results
+          </Link>
+          <Link href="/laptops" className={buttonVariants({ variant: "outline" })}>
+            Browse the catalog
+          </Link>
+        </CompareEmpty>
       </Shell>
     );
   }
@@ -309,7 +310,7 @@ export default async function ComparePage({
       <p className="mt-6 text-xs text-muted">
         Prices shown for {region.label}. Run the{" "}
         <Link href="/quiz" className="text-accent transition hover:underline">
-          laptop quiz
+          match
         </Link>{" "}
         to see which of these fits your workload.
       </p>

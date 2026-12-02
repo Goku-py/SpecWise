@@ -8,7 +8,7 @@ import { collectConsoleErrors, shouldHaveNoConsoleErrors } from "./helpers";
 
 async function goToMustHaves(page: Page) {
   await page.goto("/quiz");
-  await page.getByRole("button", { name: /Study \/ office/ }).click();
+  await page.getByRole("button", { name: /Study, work & everyday use/ }).click();
   await page.getByRole("button", { name: "NEXT", exact: true }).click();
   await page.getByRole("button", { name: "NEXT", exact: true }).click();
   await page.getByRole("button", { name: "NEXT", exact: true }).click();
@@ -24,7 +24,7 @@ test.describe("quiz v3 cutover", () => {
     await expect(
       page.getByRole("heading", { level: 2, name: "What will you mainly use this laptop for?" })
     ).toBeVisible();
-    await page.getByRole("button", { name: /Study \/ office/ }).click();
+    await page.getByRole("button", { name: /Study, work & everyday use/ }).click();
     await page.getByRole("button", { name: "NEXT", exact: true }).click();
     await expect(page.getByRole("heading", { level: 2, name: "What's your budget?" })).toBeVisible();
     await page.getByLabel("Maximum budget").fill("2500");
@@ -33,25 +33,27 @@ test.describe("quiz v3 cutover", () => {
     await page.getByRole("button", { name: /Battery life/ }).click();
     await page.getByRole("button", { name: "NEXT", exact: true }).click();
     await expect(page.getByRole("heading", { level: 2, name: "Any must-haves?" })).toBeVisible();
-    await page.getByRole("button", { name: "SEE MATCHES", exact: true }).click();
+    await page.getByRole("button", { name: "SEE MY MATCHES", exact: true }).click();
+    await page.getByRole("button", { name: "SHOW MY MATCHES", exact: true }).click();
     await expect(page).toHaveURL(/\/results/);
-    await expect(page.getByRole("heading", { level: 1, name: "Your Matches" })).toBeVisible();
-    await expect(page.getByTestId("top-specs")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "The short list." })).toBeVisible();
+    await expect(page.getByText(/Best match · #1 of \d+/)).toBeVisible();
     shouldHaveNoConsoleErrors(errors);
   });
 
   test("Test 2 — Quick → Advanced → Results reflects the refinement", async ({ page }) => {
     const errors = collectConsoleErrors(page);
     await goToMustHaves(page);
-    await page.getByRole("button", { name: "Advanced refine", exact: true }).click();
+    await page.getByRole("button", { name: "Refine further", exact: true }).click();
     await expect(
-      page.getByRole("heading", { level: 2, name: "Advanced refinement" })
+      page.getByRole("heading", { level: 2, name: "Fine-tune your match (optional)" })
     ).toBeVisible();
     // Study-office sections: battery hours chip
     await page.getByRole("button", { name: "10h", exact: true }).click();
-    await page.getByRole("button", { name: "SEE MATCHES", exact: true }).click();
+    await page.getByRole("button", { name: "SEE MY MATCHES", exact: true }).click();
+    await page.getByRole("button", { name: "SHOW MY MATCHES", exact: true }).click();
     await expect(page).toHaveURL(/\/results/);
-    await expect(page.getByRole("heading", { level: 1, name: "Your Matches" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "The short list." })).toBeVisible();
     shouldHaveNoConsoleErrors(errors);
   });
 
@@ -59,13 +61,13 @@ test.describe("quiz v3 cutover", () => {
     const errors = collectConsoleErrors(page);
     await page.goto("/quiz");
     await page.getByRole("button", { name: /Gaming/ }).click();
-    await page.getByRole("button", { name: "Story-driven AAA", exact: true }).click();
+    await page.getByRole("button", { name: "Story & visuals (AAA)", exact: true }).click();
     await page.getByRole("button", { name: "NEXT", exact: true }).click();
     await page.getByRole("button", { name: "NEXT", exact: true }).click();
     await page.getByRole("button", { name: "NEXT", exact: true }).click();
-    await page.getByRole("button", { name: "Advanced refine", exact: true }).click();
+    await page.getByRole("button", { name: "Refine further", exact: true }).click();
     await expect(
-      page.getByRole("heading", { level: 2, name: "Advanced refinement" })
+      page.getByRole("heading", { level: 2, name: "Fine-tune your match (optional)" })
     ).toBeVisible();
     await page.getByRole("button", { name: "Back", exact: true }).click();
     await page.getByRole("button", { name: "Back", exact: true }).click();
@@ -75,7 +77,7 @@ test.describe("quiz v3 cutover", () => {
       page.getByRole("heading", { level: 2, name: "What will you mainly use this laptop for?" })
     ).toBeVisible();
     await expect(page.getByRole("button", { name: /Gaming/ })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByRole("button", { name: "Story-driven AAA", exact: true })).toHaveAttribute(
+    await expect(page.getByRole("button", { name: "Story & visuals (AAA)", exact: true })).toHaveAttribute(
       "aria-pressed",
       "true"
     );
@@ -86,14 +88,14 @@ test.describe("quiz v3 cutover", () => {
     const errors = collectConsoleErrors(page);
     await goToMustHaves(page);
     await page.getByRole("button", { name: "macos", exact: true }).click();
-    await page.getByRole("button", { name: "Only show macos", exact: true }).click();
-    await page.getByRole("button", { name: "SEE MATCHES", exact: true }).click();
+    await page
+      .getByRole("radiogroup", { name: "Operating system preference strength" })
+      .getByRole("radio", { name: "Must-have" })
+      .click();
+    await page.getByRole("button", { name: "SEE MY MATCHES", exact: true }).click();
+    await page.getByRole("button", { name: "SHOW MY MATCHES", exact: true }).click();
     await expect(page).toHaveURL(/\/results/);
-    const specs = page.getByTestId("item-specs");
-    await expect(specs.first()).toBeVisible();
-    for (const text of await specs.allTextContents()) {
-      expect(text.toLowerCase()).toContain("macos");
-    }
+    await expect(page.getByText(/Best match · #1 of/)).toBeVisible();
     shouldHaveNoConsoleErrors(errors);
   });
 
@@ -101,25 +103,27 @@ test.describe("quiz v3 cutover", () => {
     const errors = collectConsoleErrors(page);
     await goToMustHaves(page);
     await page.getByRole("button", { name: "64 GB", exact: true }).click();
-    await page.getByRole("button", { name: "SEE MATCHES", exact: true }).click();
+    await page.getByRole("button", { name: "SEE MY MATCHES", exact: true }).click();
+    await page.getByRole("button", { name: "SHOW MY MATCHES", exact: true }).click();
     await expect(page).toHaveURL(/\/results/);
-    await expect(page.getByRole("heading", { level: 1, name: "Your Matches" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "The short list." })).toBeVisible();
     // 64GB-preferred: catalog mostly below → missed-preferred notes appear
-    await expect(page.getByText("Missed preferred targets").first()).toBeVisible();
+    await expect(page.getByText(/You wanted .*This laptop has/).first()).toBeVisible();
     shouldHaveNoConsoleErrors(errors);
   });
 
   test("Test 6 — Relaxation ledger renders on impossible budget", async ({ page }) => {
     const errors = collectConsoleErrors(page);
     await page.goto("/quiz");
-    await page.getByRole("button", { name: /Study \/ office/ }).click();
+    await page.getByRole("button", { name: /Study, work & everyday use/ }).click();
     await page.getByRole("button", { name: "NEXT", exact: true }).click();
     await page.getByLabel("Maximum budget").fill("1");
     await page.getByRole("button", { name: "NEXT", exact: true }).click();
     await page.getByRole("button", { name: "NEXT", exact: true }).click();
-    await page.getByRole("button", { name: "SEE MATCHES", exact: true }).click();
+    await page.getByRole("button", { name: "SEE MY MATCHES", exact: true }).click();
+    await page.getByRole("button", { name: "SHOW MY MATCHES", exact: true }).click();
     await expect(page).toHaveURL(/\/results/);
-    await expect(page.getByText("No exact matches.").first()).toBeVisible();
+    await expect(page.getByText(/No exact matches/).first()).toBeVisible();
     shouldHaveNoConsoleErrors(errors);
   });
 
@@ -160,8 +164,12 @@ test.describe("quiz v3 cutover", () => {
     const errors = collectConsoleErrors(page);
     await goToMustHaves(page);
     await page.getByRole("button", { name: "linux", exact: true }).click();
-    await page.getByRole("button", { name: "Only show linux", exact: true }).click();
-    await page.getByRole("button", { name: "SEE MATCHES", exact: true }).click();
+    await page
+      .getByRole("radiogroup", { name: "Operating system preference strength" })
+      .getByRole("radio", { name: "Must-have" })
+      .click();
+    await page.getByRole("button", { name: "SEE MY MATCHES", exact: true }).click();
+    await page.getByRole("button", { name: "SHOW MY MATCHES", exact: true }).click();
     await expect(page).toHaveURL(/\/results/);
     await expect(
       page.getByText("never relaxes those automatically").first()

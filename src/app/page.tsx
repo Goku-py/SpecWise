@@ -1,20 +1,10 @@
-import { prisma } from "@/lib/prisma"
+import type { Metadata } from "next"
 import { getRegionFromCookies } from "@/lib/region"
+import { getCatalogStats } from "@/lib/catalog-stats"
 import { LandingPage } from "@/components/landing/landing-page"
 
-// Real catalog counts, computed server-side at render time — no fabricated stats.
-async function getCatalogStats() {
-  try {
-    const [laptopCount, priceCount, regionGroups] = await Promise.all([
-      prisma.laptop.count({ where: { status: "active" } }),
-      prisma.laptopPrice.count(),
-      prisma.laptopPrice.groupBy({ by: ["region"] }),
-    ])
-    return { laptopCount, priceCount, regionCount: regionGroups.length }
-  } catch (e) {
-    console.error("Failed to load catalog stats:", e)
-    return { laptopCount: 0, priceCount: 0, regionCount: 0 }
-  }
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
 }
 
 export default async function HomePage() {

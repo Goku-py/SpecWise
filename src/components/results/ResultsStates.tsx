@@ -1,107 +1,139 @@
-"use client";
+"use client"
 
-import Link from "next/link";
-import { removeStored, StorageKey } from "@/lib/storage";
-import { buttonVariants } from "@/components/ui/button";
+import Link from "next/link"
+import { removeStored, StorageKey } from "@/lib/storage"
+import { buttonVariants } from "@/components/ui/button"
 
-/** Static-first loading skeleton (mirrors the quiz QuizLoading pattern). */
+/** Static-first loading skeleton (mirrors the quiz loading pattern). */
 export function LoadingSkeleton() {
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:py-12" aria-busy="true">
+    <div className="mx-auto max-w-[88rem] px-4 py-12 sm:px-6 lg:px-8" aria-busy="true">
       <div className="mb-8">
-        <div className="mb-4 h-3 w-28 animate-pulse rounded bg-card-hover" />
-        <div className="h-8 w-1/3 animate-pulse rounded bg-card-hover" />
-        <div className="mt-2 h-4 w-1/4 animate-pulse rounded bg-card-hover" />
+        <div className="mb-4 h-2.5 w-28 animate-pulse rounded-sm bg-card-hover" />
+        <div className="h-12 w-1/3 animate-pulse rounded-sm bg-card-hover" />
+        <div className="mt-3 h-3 w-1/4 animate-pulse rounded-sm bg-card-hover" />
       </div>
-      <div className="mb-6 h-64 animate-pulse rounded border border-border bg-card" />
+      <div className="mb-6 h-72 animate-pulse rounded-sm bg-card" />
       <div className="grid gap-4 sm:grid-cols-2">
         {Array.from({ length: 2 }).map((_, i) => (
-          <div
-            key={i}
-            className="h-40 animate-pulse rounded border border-border bg-card"
-          />
+          <div key={i} className="h-40 animate-pulse rounded-sm bg-card" />
         ))}
       </div>
     </div>
-  );
+  )
 }
 
-/** Catalog returned nothing. Copy stays awaitingUser-aware (kept from V2). */
+/** Shared empty/error state shell: ruled panel, mono index, one action. */
+function StatePanel({
+  index,
+  title,
+  children,
+  action,
+}: {
+  index: string
+  title: string
+  children: React.ReactNode
+  action: React.ReactNode
+}) {
+  return (
+    <div className="mx-auto max-w-2xl px-4 py-20 sm:px-6">
+      <div className="border border-border bg-card">
+        <div className="border-b border-border px-6 py-3">
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">{index}</p>
+        </div>
+        <div className="px-6 py-8">
+          <h2 className="font-serif text-3xl text-foreground">{title}</h2>
+          <div className="mt-3 max-w-lg text-sm leading-relaxed text-muted">{children}</div>
+          <div className="mt-6">{action}</div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Catalog returned nothing. Copy stays awaitingUser-aware. */
 export function NoResults({ awaitingUser }: { awaitingUser: boolean }) {
   return (
-    <div className="mx-auto max-w-xl px-4 py-20 text-center">
-      <h2 className="text-2xl font-semibold text-foreground">No results found</h2>
+    <StatePanel
+      index="No matches / 00"
+      title="No results found"
+      action={
+        <Link href="/quiz" className={buttonVariants()}>
+          Refine answers
+        </Link>
+      }
+    >
       {awaitingUser ? (
-        <p className="mt-2 text-sm text-muted">
+        <p>
           Your must-have requirements rule out the whole catalog. Adjust a hard
-          requirement (e.g. OS or budget minimum) and try again.
+          requirement (such as OS or the minimum budget) and try again.
         </p>
       ) : (
-        <p className="mt-2 text-sm text-muted">
-          Try adjusting your criteria or broadening your budget.
-        </p>
+        <p>Try adjusting your criteria or broadening the budget.</p>
       )}
-      <Link href="/quiz" className={buttonVariants({ className: "mt-6" })}>
-        Refine answers
-      </Link>
-    </div>
-  );
+    </StatePanel>
+  )
 }
 
 /** No saved results blob at all — explained, with a link (never a silent bounce). */
 export function MissingProfile() {
   return (
-    <div className="mx-auto max-w-xl px-4 py-20 text-center">
-      <h2 className="text-2xl font-semibold text-foreground">
-        No saved recommendations
-      </h2>
-      <p className="mt-2 text-sm text-muted">
-        Answer a few questions and we will match laptops to your needs.
+    <StatePanel
+      index="No saved brief / 00"
+      title="Nothing to match yet"
+      action={
+        <Link href="/quiz" className={buttonVariants()}>
+          Start the match
+        </Link>
+      }
+    >
+      <p>
+        Answer a few questions and we will turn your workload into hardware
+        requirements and a ranked short list.
       </p>
-      <Link href="/quiz" className={buttonVariants({ className: "mt-6" })}>
-        Start recommendation
-      </Link>
-    </div>
-  );
+    </StatePanel>
+  )
 }
 
 /** Saved results failed validation — explained, with a link back. */
 export function InvalidResult() {
   return (
-    <div className="mx-auto max-w-xl px-4 py-20 text-center">
-      <h2 className="text-2xl font-semibold text-foreground">
-        These results could not be shown
-      </h2>
-      <p className="mt-2 text-sm text-muted">
-        Your saved recommendations are incomplete or outdated. Retake the quiz
-        to get fresh matches.
+    <StatePanel
+      index="Unreadable brief / 00"
+      title="These results could not be shown"
+      action={
+        <Link href="/quiz" className={buttonVariants()}>
+          Retake the match
+        </Link>
+      }
+    >
+      <p>
+        Your saved recommendations are incomplete or from an older engine. Retake
+        the match to get fresh results.
       </p>
-      <Link href="/quiz" className={buttonVariants({ className: "mt-6" })}>
-        Return to recommendation
-      </Link>
-    </div>
-  );
+    </StatePanel>
+  )
 }
 
-/** Stored answers region drifted from stored results region. */
+/** Stored answers drifted from stored results. */
 export function StaleNotice() {
   return (
-    <div role="status" className="mb-6 rounded border border-border bg-card p-4">
-      <p className="text-sm font-medium text-foreground">
-        Your answers changed since these results.
+    <div role="status" className="mb-6 border border-accent-warning/40 bg-card px-4 py-3">
+      <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-accent-warning">
+        Answers changed
+      </p>
+      <p className="mt-1 text-sm text-foreground">
+        Your answers changed since these results were generated.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Link
-          href="/quiz"
-          className={buttonVariants({ variant: "secondary", size: "sm" })}
-        >
+        <Link href="/quiz" className={buttonVariants({ variant: "secondary", size: "sm" })}>
           See current answers
         </Link>
         <Link
           href="/quiz"
           onClick={() => {
-            removeStored(StorageKey.V3Results);
-            removeStored(StorageKey.V3Profile);
+            removeStored(StorageKey.V3Results)
+            removeStored(StorageKey.V3Profile)
           }}
           className={buttonVariants({ variant: "ghost", size: "sm" })}
         >
@@ -109,25 +141,22 @@ export function StaleNotice() {
         </Link>
       </div>
     </div>
-  );
+  )
 }
 
 /** Catalog unavailable (empty, not awaiting user input, no relaxation applied). */
 export function EmptyCatalog() {
   return (
-    <div className="mx-auto max-w-xl px-4 py-20 text-center">
-      <h2 className="text-2xl font-semibold text-foreground">
-        No laptops available right now
-      </h2>
-      <p className="mt-2 text-sm text-muted">
-        The catalog is temporarily unavailable. Please try again later.
-      </p>
-      <Link
-        href="/quiz"
-        className={buttonVariants({ variant: "secondary", className: "mt-6" })}
-      >
-        Return to recommendation
-      </Link>
-    </div>
-  );
+    <StatePanel
+      index="Catalog unavailable / 00"
+      title="No laptops available right now"
+      action={
+        <Link href="/quiz" className={buttonVariants({ variant: "outline" })}>
+          Return to match
+        </Link>
+      }
+    >
+      <p>The catalog is temporarily unavailable. Please try again in a moment.</p>
+    </StatePanel>
+  )
 }

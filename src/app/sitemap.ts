@@ -2,16 +2,19 @@ import type { MetadataRoute } from "next"
 import { CATEGORY_SLUGS } from "@/lib/recommend/v3/categories"
 import { buildComparisonPairs, canonicalComparisonPath } from "@/lib/compare-pairs"
 import { prisma } from "@/lib/prisma"
+import { siteUrl } from "@/lib/site-url"
 
-const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"
+const BASE_URL = siteUrl()
 
+// /results is client-only (crawlers see an empty "missing profile" state) and
+// /compare without ids is a thin shell, so neither is a static route. The
+// canonical comparison URLs are the /compare/[slugs] pairs emitted below.
 const STATIC_ROUTES = [
   "/",
   "/quiz",
   "/laptops",
-  "/compare",
-  "/results",
   "/about",
+  "/methodology",
   "/privacy",
   "/terms",
 ] as const
@@ -43,6 +46,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Laptop.slug. Switch to Product once the spine is migrated and dual-written.
   try {
     const laptops = await prisma.laptop.findMany({
+      where: { status: "active" },
       select: {
         id: true,
         slug: true,

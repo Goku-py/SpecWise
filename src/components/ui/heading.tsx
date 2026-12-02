@@ -1,13 +1,13 @@
 import type { HTMLAttributes } from "react"
 import { cn } from "@/lib/utils"
 
-interface H2Props extends HTMLAttributes<HTMLHeadingElement> {}
+type H2Props = HTMLAttributes<HTMLHeadingElement>
 
-/** Small H2 helper for landing sections that render custom headers. */
+/** Section H2 helper for pages that render custom headers. */
 export function H2({ className, ...props }: H2Props) {
   return (
     <h2
-      className={cn("text-2xl font-bold tracking-tight text-foreground sm:text-3xl", className)}
+      className={cn("text-title font-normal tracking-tight text-foreground sm:text-heading", className)}
       {...props}
     />
   )

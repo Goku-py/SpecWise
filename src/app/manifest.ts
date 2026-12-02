@@ -5,19 +5,19 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "SpecWise",
     short_name: "SpecWise",
     description:
-      "Find the right laptop without learning every spec. Answer a few simple questions and get personalized recommendations.",
+      "Tell us what you run. SpecWise turns your workload into hardware requirements and a ranked laptop short list with the reasoning shown.",
     start_url: "/",
     display: "standalone",
-    // Manifest allows a single theme_color, so use the dark default (#090A0F);
-    // per-scheme chrome is handled by the themeColor array in layout.tsx.
-    background_color: "#fafaf9",
-    theme_color: "#090A0F",
-    // Only real icon asset on the site: the favicon served from src/app/favicon.ico.
+    // Single theme color; per-scheme chrome is handled by the viewport
+    // themeColor array in layout.tsx.
+    background_color: "#F3EFE4",
+    theme_color: "#101110",
+    // Vector mark only — the new "verified shortlist" icon, no legacy ICO.
     icons: [
       {
-        src: "/favicon.ico",
+        src: "/icon.svg",
         sizes: "any",
-        type: "image/x-icon",
+        type: "image/svg+xml",
       },
     ],
   }

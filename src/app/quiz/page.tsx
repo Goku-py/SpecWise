@@ -4,9 +4,10 @@ import { getRegionFromCookies } from "@/lib/region"
 import { parseV3ShareParams, type QuizSearchParams } from "@/lib/share"
 
 export const metadata: Metadata = {
-  title: "Laptop Quiz — Find the Right Laptop | SpecWise",
+  title: "Match your work to a laptop — SpecWise",
   description:
-    "Answer a few quick questions about your budget, workload, and preferences to get personalized laptop recommendations.",
+    "Answer a few questions about your workload, budget and must-haves. Get a ranked laptop short list with the reasoning shown.",
+  alternates: { canonical: "/quiz" },
 }
 
 // v3: V3Quiz (CanonicalProfile → POST /api/quiz v3 → /results).
@@ -32,7 +33,7 @@ function QuizLoading() {
         <div className="h-4 w-1/2 animate-pulse rounded bg-card-hover" />
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-16 animate-pulse rounded-xl border border-border bg-card" />
+            <div key={i} className="h-16 animate-pulse rounded-2xl bg-card" />
           ))}
         </div>
       </div>
@@ -49,5 +50,5 @@ export default async function QuizPage({
   const params = await searchParams
   // Legacy share params (?workload=…) parse as null → empty quiz (fail safe).
   const sharedProfile = parseV3ShareParams(params)
-  return <V3Quiz region={region} sharedProfile={sharedProfile} />
+  return <V3Quiz region={region.code} sharedProfile={sharedProfile} />
 }

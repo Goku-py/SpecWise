@@ -26,7 +26,15 @@ const check = (name, ok, detail = "") => {
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? ` — ${detail}` : ""}`);
 };
 
-const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+const databaseUrl = (() => {
+  const raw = process.env.DATABASE_URL;
+  if (!raw) return raw;
+  if (!/[?&]sslmode=(prefer|require|verify-ca)(&|$)/i.test(raw)) return raw;
+  if (/[?&]uselibpqcompat=/i.test(raw)) return raw;
+  return `${raw}${raw.includes("?") ? "&" : "?"}uselibpqcompat=true`;
+})();
+
+const client = new pg.Client({ connectionString: databaseUrl });
 try {
   await client.connect();
   check("reachable", true, "PostgreSQL handshake ok");
@@ -49,14 +57,21 @@ try {
   const [{ count: retailers }] = await q('SELECT count(*) FROM "Retailer"');
   const [{ total, active }] = await q(`SELECT count(*) AS total, count(*) FILTER (WHERE status='active') AS active FROM "Laptop"`);
   const [{ count: prices }] = await q('SELECT count(*) FROM "LaptopPrice"');
+  const [{ count: unpriced }] = await q(`
+    SELECT count(*) FROM "Laptop" l
+    WHERE l.status='active' AND NOT EXISTS (
+      SELECT 1 FROM "LaptopPrice" p WHERE p."laptopId" = l.id
+    )
+  `);
+  const priced = Number(total) - Number(unpriced);
   check("brand count", Number(brands) >= 10, `${brands} rows`);
   check("retailer count", Number(retailers) >= 6, `${retailers} rows`);
-  check("laptop count", Number(total) === 56 && Number(active) === 56, `${active}/${total} active`);
-  check("price count", Number(prices) === 56 * 12, `${prices} rows (expect 672 = 56 laptops x 12)`);
+  check("laptop count", Number(total) >= 200 && Number(active) === Number(total), `${active}/${total} active (target 200+)`);
+  check("price count", Number(prices) === priced * 12, `${prices} rows (expect ${priced * 12} = ${priced} priced laptops x 12)`);
 
   const perRegion = await q('SELECT region, count(*) FROM "LaptopPrice" GROUP BY region ORDER BY region');
   const byRegion = Object.fromEntries(perRegion.map(r => [r.region, Number(r.count)]));
-  const regionsOk = EXPECTED_REGIONS.every(r => byRegion[r] === 56 * 2);
+  const regionsOk = EXPECTED_REGIONS.every(r => byRegion[r] === priced * 2);
   check("per-region distribution", regionsOk, EXPECTED_REGIONS.map(r => `${r}=${byRegion[r] ?? 0}`).join(" "));
 
   const dups = await q('SELECT slug, count(*) c FROM "Laptop" GROUP BY slug HAVING count(*) > 1');
@@ -75,8 +90,8 @@ try {
 
   const orphans = await q(`SELECT count(*) FROM "LaptopPrice" p LEFT JOIN "Laptop" l ON l.id = p."laptopId" WHERE l.id IS NULL`);
   check("orphaned prices", Number(orphans[0].count) === 0, `${orphans[0].count} orphaned`);
-  const zeroPrice = await q(`SELECT l.slug FROM "Laptop" l LEFT JOIN "LaptopPrice" p ON p."laptopId"=l.id WHERE l.status='active' AND p."laptopId" IS NULL`);
-  check("laptops with zero price rows", zeroPrice.length === 0, zeroPrice.length ? JSON.stringify(zeroPrice) : "every active laptop has prices");
+  const priceCounts = await q(`SELECT "laptopId", count(*) c FROM "LaptopPrice" GROUP BY "laptopId" HAVING count(*) <> 12`);
+  check("price rows per priced laptop", priceCounts.length === 0, priceCounts.length ? JSON.stringify(priceCounts.slice(0, 5)) : `every priced laptop has 12 regional rows; ${unpriced} unpriced are shown as unavailable`);
 } finally {
   await client.end();
 }

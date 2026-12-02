@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { useReducedMotion } from "@/hooks/use-reduced-motion"
 
 interface BootLine {
   text: string
@@ -31,6 +32,7 @@ export function BootSequence({ laptopCount, onComplete }: BootSequenceProps) {
   const [revealedLines, setRevealedLines] = useState<number>(0)
   const onCompleteRef = useRef(onComplete)
   const dismissTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const reducedMotion = useReducedMotion()
 
   function dismiss() {
     setFading(true)
@@ -50,9 +52,8 @@ export function BootSequence({ laptopCount, onComplete }: BootSequenceProps) {
       return
     }
 
-    // Skip if user prefers reduced motion
-    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    if (prefersReduced) {
+    // Skip if the in-app setting or the OS prefers reduced motion
+    if (reducedMotion) {
       sessionStorage.setItem(SESSION_KEY, "1")
       onCompleteRef.current?.()
       return
@@ -86,7 +87,7 @@ export function BootSequence({ laptopCount, onComplete }: BootSequenceProps) {
       if (dismissTimer.current) clearTimeout(dismissTimer.current)
     }
     // onComplete is only written to a ref here, so re-running when it changes is safe
-  }, [laptopCount, onComplete])
+  }, [laptopCount, onComplete, reducedMotion])
 
   useEffect(() => {
     if (!visible) return
@@ -112,7 +113,7 @@ export function BootSequence({ laptopCount, onComplete }: BootSequenceProps) {
         transition: "opacity 300ms ease-out",
       }}
     >
-      <div className="mx-4 w-full max-w-lg rounded border border-border bg-card p-6 font-mono text-xs leading-relaxed shadow-2xl">
+      <div className="mx-4 w-full max-w-lg rounded-2xl bg-card p-6 font-mono text-xs leading-relaxed shadow-[var(--shadow-elev-3)] ring-1 ring-border/60">
         {lines.slice(0, revealedLines).map((line, i) => {
           const colorClass =
             line.variant === "ok"

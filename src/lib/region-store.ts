@@ -78,8 +78,21 @@ export function useClientRegion(serverRegion: RegionConfig): RegionConfig {
  * subscriber) + persist the cookie via the server action. Callers invoke
  * router.refresh() afterwards so server-rendered region data catches up.
  */
-export async function setClientRegion(code: string): Promise<void> {
-  currentCode = code
-  notifyAll()
-  await setRegion(code)
+export async function setClientRegion(code: string): Promise<boolean> {
+  const previous = currentCode;
+  currentCode = code;
+  notifyAll();
+  try {
+    await setRegion(code);
+    // The action can resolve while the browser silently refuses the cookie.
+    if (typeof document === "undefined") return true;
+    return readCookieCode() === code;
+  } catch {
+    // A newer change already owns the optimistic state; don't clobber it.
+    if (code !== currentCode) return false;
+    // Roll back so the client never claims a region the cookie did not save.
+    currentCode = previous;
+    notifyAll();
+    return false;
+  }
 }

@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useActionState } from "react"
 import { LAPTOP_FIELDS, type LaptopFieldDef } from "@/lib/laptop-fields"
 import { createLaptopAction, updateLaptopAction } from "@/app/admin/actions"
+import { buttonVariants } from "@/components/ui/button"
 
 interface LaptopFormProps {
   mode: "create" | "edit"
@@ -15,7 +16,7 @@ interface LaptopFormProps {
 
 function FieldControl({ field, initialValue }: { field: LaptopFieldDef; initialValue: string }) {
   const common =
-    "rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-accent/50"
+    "h-10 w-full rounded-sm border border-border bg-paper px-3 text-sm text-foreground focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
 
   switch (field.type) {
     case "number":
@@ -93,7 +94,7 @@ export function LaptopForm({ mode, id, initialValues = {} }: LaptopFormProps) {
   return (
     <form action={formAction} className="flex flex-col gap-6">
       {state?.error && (
-        <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-500">
+        <p className="border border-accent-danger/40 bg-card px-3 py-2 text-sm text-accent-danger">
           {state.error}
         </p>
       )}
@@ -102,7 +103,7 @@ export function LaptopForm({ mode, id, initialValues = {} }: LaptopFormProps) {
         {LAPTOP_FIELDS.map(field => {
           if (field.type === "boolean") {
             return (
-              <div key={field.name} className="flex items-center rounded-xl border border-border bg-card px-4 py-3">
+              <div key={field.name} className="flex items-center rounded-sm border border-border bg-card px-4 py-3">
                 <FieldControl field={field} initialValue={initialValues[field.name] ?? "false"} />
               </div>
             )
@@ -111,7 +112,7 @@ export function LaptopForm({ mode, id, initialValues = {} }: LaptopFormProps) {
             <div key={field.name} className="flex flex-col gap-1.5">
               <label htmlFor={`laptop-${field.name}`} className="text-sm font-medium text-foreground">
                 {field.label}
-                {field.required && <span className="ml-0.5 text-red-500">*</span>}
+                {field.required && <span className="ml-0.5 text-accent-danger">*</span>}
               </label>
               <div id={`laptop-${field.name}`}>
                 <FieldControl field={field} initialValue={initialValues[field.name] ?? ""} />
@@ -126,13 +127,13 @@ export function LaptopForm({ mode, id, initialValues = {} }: LaptopFormProps) {
         <button
           type="submit"
           disabled={pending}
-          className="rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white transition hover:bg-accent/90 disabled:opacity-50"
+          className={buttonVariants({ size: "md", className: "px-5" })}
         >
           {pending ? "Saving…" : mode === "edit" ? "Save changes" : "Create laptop"}
         </button>
         <Link
           href="/admin"
-          className="rounded-lg border border-border px-5 py-2.5 text-sm font-medium text-muted transition hover:bg-card-hover hover:text-foreground"
+          className={buttonVariants({ variant: "outline", size: "md", className: "px-5" })}
         >
           Cancel
         </Link>

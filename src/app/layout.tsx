@@ -1,16 +1,17 @@
 import type { Metadata, Viewport } from "next"
-import { Geist, JetBrains_Mono } from "next/font/google"
+import { Figtree, JetBrains_Mono } from "next/font/google"
 import "./globals.css"
 import { Header } from "@/components/layout/header"
 import { Footer } from "@/components/layout/footer"
-import { BootSequenceWrapper } from "@/components/boot/boot-sequence-wrapper"
 import { ThemeProvider } from "@/components/theme/theme-provider"
 import { NO_FLASH_SCRIPT } from "@/components/theme/theme"
+import { MotionPreference } from "@/components/settings/motion-preference"
+import { MOTION_ATTRIBUTE_SCRIPT } from "@/lib/settings"
 import { stringifyJsonLd } from "@/lib/jsonld"
-import { prisma } from "@/lib/prisma"
+import { siteUrl } from "@/lib/site-url"
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const figtree = Figtree({
+  variable: "--font-figtree",
   subsets: ["latin"],
   display: "swap",
 })
@@ -21,16 +22,23 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 })
 
-const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"
+// A missing NEXT_PUBLIC_APP_URL in production silently poisons canonicals,
+// sitemap and JSON-LD with localhost, so deployments fail loudly instead.
+const BASE_URL = siteUrl()
 
-const SITE_TITLE = "SpecWise — Find the Right Laptop"
+const SITE_TITLE = "SpecWise — Laptop recommendations"
 const SITE_DESCRIPTION =
-  "Zero affiliate bias. Zero jargon. Match your workload to exact laptop hardware specs. F-score ranked recommendations based on real hardware data."
+  "Tell us what you run. SpecWise turns your workload into hardware requirements and a ranked laptop short list with the reasoning shown."
 
 export const metadata: Metadata = {
   metadataBase: new URL(BASE_URL),
   title: SITE_TITLE,
   description: SITE_DESCRIPTION,
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+    shortcut: ["/icon.svg"],
+    apple: [{ url: "/apple-icon.png" }],
+  },
   openGraph: {
     siteName: "SpecWise",
     type: "website",
@@ -44,14 +52,13 @@ export const metadata: Metadata = {
   },
 }
 
-// Theme-aware chrome color: light paper / dark background tokens from
-// src/app/globals.css. Static viewport export — stays server-rendered.
+// Theme-aware chrome color: paper / ink tokens from globals.css.
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FAF7F1" },
-    { media: "(prefers-color-scheme: dark)", color: "#090A0F" },
+    { media: "(prefers-color-scheme: light)", color: "#F3EFE4" },
+    { media: "(prefers-color-scheme: dark)", color: "#101110" },
   ],
 }
 
@@ -82,32 +89,24 @@ const siteJsonLd = {
   ],
 }
 
-async function getLaptopCount(): Promise<number> {
-  try {
-    return await prisma.laptop.count({ where: { status: "active" } })
-  } catch {
-    return 0
-  }
-}
-
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const laptopCount = await getLaptopCount()
-
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${figtree.variable} ${jetbrainsMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
-      <body className="flex min-h-full flex-col bg-background text-foreground selection:bg-accent selection:text-background">
+      <body className="flex min-h-full flex-col bg-background text-foreground">
         {/* Theme pre-paint: applies stored/OS theme before first paint (no-flash). */}
         <script dangerouslySetInnerHTML={{ __html: NO_FLASH_SCRIPT }} />
+        {/* Motion pre-paint: applies the stored reduce-motion preference. */}
+        <script dangerouslySetInnerHTML={{ __html: MOTION_ATTRIBUTE_SCRIPT }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: stringifyJsonLd(siteJsonLd) }}
         />
         <ThemeProvider>
-        <BootSequenceWrapper laptopCount={laptopCount} />
+        <MotionPreference />
         <a href="#main" className="skip-link">
           Skip to content
         </a>

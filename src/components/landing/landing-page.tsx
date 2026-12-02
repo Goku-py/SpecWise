@@ -1,8 +1,7 @@
 import { WorkloadProvider } from "./workload-context"
 import { Hero } from "./hero"
-import { SampleProof } from "./sample-proof"
+import { ResultAnatomy } from "./result-anatomy"
 import { HowItWorks } from "./how-it-works"
-import { WorkloadEntries } from "./workload-entries"
 import { Trust } from "./trust"
 import { FinalCta } from "./final-cta"
 
@@ -16,10 +15,15 @@ interface LandingPageProps {
 export function LandingPage({ stats, regionCode, currency }: LandingPageProps) {
   return (
     <WorkloadProvider>
-      <Hero machineCount={stats.laptopCount} />
-      <SampleProof />
+      <Hero
+        machineCount={stats.laptopCount}
+        priceCount={stats.priceCount}
+        regionCount={stats.regionCount}
+        region={regionCode}
+        currency={currency}
+      />
+      <ResultAnatomy />
       <HowItWorks />
-      <WorkloadEntries region={regionCode} currency={currency} />
       <Trust
         laptopCount={stats.laptopCount}
         priceCount={stats.priceCount}

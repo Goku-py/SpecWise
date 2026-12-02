@@ -14,7 +14,7 @@ describe("rate-limit retention", () => {
     await prisma.$executeRaw`
       INSERT INTO "RateLimit" ("id", "key", "window", "count", "updatedAt", "createdAt")
       VALUES (${crypto.randomUUID()}, ${staleKey}, ${window}, 1, ${window}, ${window})`;
-    const fresh = await prisma.rateLimit.create({
+    await prisma.rateLimit.create({
       data: { key: freshKey, window: new Date(), count: 1 },
     });
 

@@ -40,9 +40,9 @@ describe("resolveEffectiveTheme", () => {
 })
 
 describe("themeAttribute", () => {
-  it("marks light explicitly; dark is the default (no attribute)", () => {
-    expect(themeAttribute("light")).toBe("light")
-    expect(themeAttribute("dark")).toBeNull()
+  it("marks dark explicitly; light is the default (no attribute)", () => {
+    expect(themeAttribute("dark")).toBe("dark")
+    expect(themeAttribute("light")).toBeNull()
   })
 })
 
@@ -64,9 +64,9 @@ describe("heroCatalogNote", () => {
     expect(heroCatalogNote(56)).toMatch(/live catalog/i)
   })
 
-  it("shows an honest syncing state instead of a fake zero", () => {
-    expect(heroCatalogNote(0)).toMatch(/syncing/i)
+  it("shows an honest unavailable state instead of a fake zero or fake sync", () => {
+    expect(heroCatalogNote(0)).toMatch(/count unavailable/i)
     expect(heroCatalogNote(0)).not.toMatch(/0 machines/)
-    expect(heroCatalogNote(NaN)).toMatch(/syncing/i)
+    expect(heroCatalogNote(NaN)).toMatch(/count unavailable/i)
   })
 })

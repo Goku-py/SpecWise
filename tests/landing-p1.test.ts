@@ -101,11 +101,12 @@ describe("workload prefill still parses", () => {
   });
 });
 
-describe("hero hosts the 3D wrapper with a single H1", () => {
-  it("hero.tsx renders HeroLaptopWrapper", () => {
+describe("hero is a static cover with a single H1", () => {
+  it("does not mount the 3D wrapper and keeps one H1", () => {
     const src = readFileSync(join(landingDir, "hero.tsx"), "utf-8");
-    expect(src).toContain("HeroLaptopWrapper");
+    expect(src).not.toContain("HeroLaptopWrapper");
     expect(src).not.toContain("HeroVisual");
+    expect(src).toContain("buildWorkloadPrefillPath");
     expect((src.match(/<h1/g) ?? []).length).toBe(1);
   });
 });

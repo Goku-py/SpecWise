@@ -7,7 +7,7 @@ import type { ScorableLaptop } from "../../types";
 import type { CanonicalProfile, DimV3, Requirement } from "./types";
 import { DIMS_V3 } from "./types";
 import { blendWorkloadWeights, applyPriorities } from "./workloads";
-import { capabilitiesForV3, type CapabilitySetV3, type CapsContext } from "./capabilities";
+import { type CapabilitySetV3, type CapsContext } from "./capabilities";
 
 export const ALPHA = 0.65;
 export const BETA = 0.2;
@@ -54,11 +54,6 @@ export function workloadFit(
   const avail = DIMS_V3.filter((d) => caps[d].value != null);
   const wSum = avail.reduce((s, d) => s + weights[d], 0) || 1;
   return avail.reduce((s, d) => s + weights[d] * caps[d].value!, 0) / wSum;
-}
-
-function numShortfall(target: number, actual: number): number {
-  if (actual >= target) return 0;
-  return Math.max(0, Math.min(1, (target - actual) / target));
 }
 
 /**

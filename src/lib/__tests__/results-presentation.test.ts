@@ -7,9 +7,12 @@ import { describe, expect, it } from "vitest";
 import {
   asRecommendationDTO,
   bindingStatus,
+  budgetFitLine,
+  budgetStatus,
   detailHref,
   dimLabel,
   DIM_LABELS,
+  formatPercent,
   formatPriceShort,
   overallGap,
   relaxSummary,
@@ -18,6 +21,7 @@ import {
   topItem,
   verdictFor,
 } from "@/lib/results-presentation";
+import { formatPrice } from "@/lib/utils";
 import type {
   RankedItemDTO,
   RecommendationDTO,
@@ -125,14 +129,115 @@ describe("tierLabel + verdictFor", () => {
   });
 });
 
+describe("formatPercent", () => {
+  it("turns engine ratios and legacy percentages into readable labels", () => {
+    expect(formatPercent(0.989)).toBe("98.9%");
+    expect(formatPercent(1)).toBe("100%");
+    expect(formatPercent(92)).toBe("92%");
+    expect(formatPercent(null)).toBeNull();
+  });
+});
+
 describe("formatPriceShort", () => {
-  it("formats price + currency", () => {
-    expect(formatPriceShort(999, "USD")).toBe("999 USD");
+  it("formats price + currency via the shared localized formatter", () => {
+    expect(formatPriceShort(999, "USD")).toBe("$999");
+  });
+  it("localizes USD / INR / GBP (matches formatPrice exactly)", () => {
+    expect(formatPriceShort(1099, "USD")).toBe("$1,099");
+    expect(formatPriceShort(1099, "INR")).toBe("₹1,099");
+    expect(formatPriceShort(1099, "GBP")).toBe("£1,099");
+    for (const currency of ["USD", "INR", "GBP"]) {
+      expect(formatPriceShort(1099, currency)).toBe(formatPrice(1099, currency));
+    }
   });
   it("returns null when price is missing", () => {
     expect(formatPriceShort(null, "USD")).toBeNull();
     expect(formatPriceShort(undefined, "USD")).toBeNull();
     expect(formatPriceShort(NaN, "USD")).toBeNull();
+    expect(formatPriceShort(Infinity, "USD")).toBeNull();
+  });
+  it("keeps the bare number when currency is empty", () => {
+    expect(formatPriceShort(999, "")).toBe("999");
+  });
+  it("keeps an unsupported currency honest instead of showing USD", () => {
+    expect(formatPriceShort(999, "JPY")).toBe("999 JPY");
+  });
+});
+
+describe("budgetStatus", () => {
+  it("within: price below max → gap to the cap", () => {
+    expect(budgetStatus(800, { min: null, max: 1000, noMax: false })).toEqual({
+      kind: "within",
+      delta: 200,
+    });
+  });
+  it("at: price exactly on max", () => {
+    expect(budgetStatus(1000, { min: null, max: 1000, noMax: false })).toEqual({
+      kind: "at",
+      delta: 0,
+    });
+  });
+  it("over: price above max → amount over", () => {
+    expect(budgetStatus(1200, { min: null, max: 1000, noMax: false })).toEqual({
+      kind: "over",
+      delta: 200,
+    });
+  });
+  it("noMax or null max → within with delta 0 (no cap to compare)", () => {
+    expect(budgetStatus(5000, { min: 500, max: 1000, noMax: true })).toEqual({
+      kind: "within",
+      delta: 0,
+    });
+    expect(budgetStatus(5000, { min: null, max: null, noMax: false })).toEqual({
+      kind: "within",
+      delta: 0,
+    });
+  });
+  it("unknown for missing budget or non-finite price (never a claim)", () => {
+    expect(budgetStatus(999, null)).toEqual({ kind: "unknown", delta: 0 });
+    expect(budgetStatus(999, undefined)).toEqual({ kind: "unknown", delta: 0 });
+    expect(budgetStatus(null, { min: null, max: 1000, noMax: false })).toEqual({
+      kind: "unknown",
+      delta: 0,
+    });
+    expect(budgetStatus(NaN, { min: null, max: 1000, noMax: false })).toEqual({
+      kind: "unknown",
+      delta: 0,
+    });
+  });
+  it("is total: never throws on malformed budgets", () => {
+    expect(budgetStatus(100, { min: null, max: NaN, noMax: false })).toEqual({
+      kind: "within",
+      delta: 0,
+    });
+  });
+  it("below the minimum is unknown, never 'under budget'", () => {
+    expect(budgetStatus(400, { min: 500, max: 1000, noMax: false })).toEqual({
+      kind: "unknown",
+      delta: 0,
+    });
+  });
+});
+
+describe("budgetFitLine", () => {
+  it("renders within/at/over, long and short", () => {
+    expect(budgetFitLine({ kind: "within", delta: 400 }, "USD")).toBe(
+      "Under your budget by $400",
+    );
+    expect(budgetFitLine({ kind: "within", delta: 400 }, "USD", true)).toBe(
+      "Under by $400",
+    );
+    expect(budgetFitLine({ kind: "at", delta: 0 }, "USD")).toBe("At your budget");
+    expect(budgetFitLine({ kind: "at", delta: 0 }, "USD", true)).toBe("At budget");
+    expect(budgetFitLine({ kind: "over", delta: 200 }, "USD")).toBe(
+      "Over your budget by $200",
+    );
+  });
+  it("returns null for unknown and sub-unit deltas", () => {
+    expect(budgetFitLine({ kind: "unknown", delta: 0 }, "USD")).toBeNull();
+    expect(budgetFitLine({ kind: "within", delta: 0 }, "USD")).toBeNull();
+    expect(budgetFitLine({ kind: "within", delta: 0.4 }, "USD")).toBeNull();
+    expect(budgetFitLine({ kind: "over", delta: 0.4 }, "USD")).toBeNull();
   });
 });
 

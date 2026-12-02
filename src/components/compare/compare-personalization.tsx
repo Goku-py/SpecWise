@@ -136,19 +136,21 @@ export function ComparePersonalization({ ids }: { ids: string[] }) {
   return (
     <section
       aria-label="How these fit your answers"
-      className="mb-8 rounded border border-border bg-card p-5 sm:p-6"
+      className="mb-8 border border-border bg-card"
     >
-      <h2 className="font-mono text-xs font-semibold uppercase tracking-wider text-muted">
-        How these fit your answers
-      </h2>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+      <div className="border-b border-border px-5 py-3">
+        <h2 className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+          How these fit your answers
+        </h2>
+      </div>
+      <div className="grid gap-px bg-border sm:grid-cols-2">
         {entries.map(e => (
-          <div key={e.laptopId} className="rounded border border-border p-4">
+          <div key={e.laptopId} className="bg-card p-5">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="font-mono text-2xl font-bold text-foreground">
+              <span className="font-serif text-3xl leading-none text-foreground">
                 {formatScore(e.overall)}
               </span>
-              <span className="font-mono text-[10px] uppercase tracking-wider text-muted">
+              <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
                 Match #{e.rank} of {e.total}
               </span>
             </div>
@@ -157,10 +159,12 @@ export function ComparePersonalization({ ids }: { ids: string[] }) {
               {e.v != null ? ` · V ${formatScore(e.v)}` : ""}
             </p>
             {e.strengths.length > 0 && (
-              <ul className="mt-3 space-y-1.5">
+              <ul className="mt-3 space-y-1.5 border-t border-border pt-3">
                 {e.strengths.slice(0, 2).map(s => (
-                  <li key={s.dim} className="text-xs text-foreground">
-                    <span className="font-medium">{dimLabel(s.dim)}:</span>{" "}
+                  <li key={s.dim} className="text-xs leading-relaxed text-foreground">
+                    <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-accent">
+                      {dimLabel(s.dim)}
+                    </span>{" "}
                     <span className="text-muted">{s.evidence}</span>
                   </li>
                 ))}
@@ -169,12 +173,14 @@ export function ComparePersonalization({ ids }: { ids: string[] }) {
           </div>
         ))}
       </div>
-      <Link
-        href="/results"
-        className="mt-4 inline-block text-sm text-accent transition hover:underline"
-      >
-        Back to results
-      </Link>
+      <div className="border-t border-border px-5 py-3">
+        <Link
+          href="/results"
+          className="inline-flex min-h-8 items-center font-mono text-[10px] uppercase tracking-[0.1em] text-accent hover:text-accent-hover"
+        >
+          Back to results ↗
+        </Link>
+      </div>
     </section>
   );
 }

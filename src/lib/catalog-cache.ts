@@ -1,38 +1,45 @@
 import { unstable_cache, revalidateTag } from "next/cache"
 import { prisma } from "./prisma"
+import { clampPage } from "./catalog-page"
 import type { ScorableLaptop } from "./types"
 
 export const CATALOG_CACHE_TAG = "laptops-catalog"
 
 const CATALOG_CACHE_TTL_SECONDS = Number(process.env.CATALOG_CACHE_TTL_SECONDS ?? 3600)
 
+// Shared by the full catalog and the paginated page query so both rows carry
+// the identical price shape that toCardDto/asCard consumers expect.
+function catalogInclude(region: string) {
+  return {
+    prices: {
+      where: { region },
+      select: {
+        laptopId: true,
+        region: true,
+        retailer: true,
+        currency: true,
+        price: true,
+        url: true,
+        affiliateUrl: true,
+        inStock: true,
+        validUntil: true,
+      },
+      orderBy: { price: "asc" as const },
+    },
+  }
+}
+
 async function fetchActiveCatalog(region: string) {
   return prisma.laptop.findMany({
     where: { status: "active" },
-    include: {
-      prices: {
-        where: { region },
-        select: {
-          laptopId: true,
-          region: true,
-          retailer: true,
-          currency: true,
-          price: true,
-          url: true,
-          affiliateUrl: true,
-          inStock: true,
-          validUntil: true,
-        },
-        orderBy: { price: "asc" },
-      },
-    },
+    include: catalogInclude(region),
     orderBy: { createdAt: "desc" },
   })
 }
 
 export const getActiveCatalog = unstable_cache(
   fetchActiveCatalog,
-  ["active-laptops-catalog"],
+  ["active-laptops-catalog-v2"],
   {
     tags: [CATALOG_CACHE_TAG],
     revalidate: CATALOG_CACHE_TTL_SECONDS,
@@ -109,6 +116,36 @@ export function invalidateCatalogCache() {
 }
 
 export type CatalogEntry = Awaited<ReturnType<typeof fetchActiveCatalog>>[number]
+
+// Count is a single indexed COUNT over a small active set. Keep it uncached so
+// a seed/import is reflected on the next request without a cache purge.
+export async function getCatalogCount(): Promise<number> {
+  return prisma.laptop.count({ where: { status: "active" } })
+}
+
+/**
+ * One catalog page plus the real active total. The count is cached under the
+ * catalog tag (imports invalidate it); the rows are uncached because the
+ * /laptops route is force-dynamic (region cookie).
+ */
+export async function getCatalogPage(
+  region: string,
+  requestedPage: number,
+  pageSize: number
+): Promise<{ items: CatalogEntry[]; total: number; page: number }> {
+  const total = await getCatalogCount()
+  const page = clampPage(requestedPage, total, pageSize)
+  const items = await prisma.laptop.findMany({
+    where: { status: "active" },
+    include: catalogInclude(region),
+    // id breaks createdAt ties: a single import transaction gives every row in
+    // a chunk the same timestamp, and skip/take must stay stable across pages.
+    orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+    skip: (page - 1) * pageSize,
+    take: pageSize,
+  })
+  return { items, total, page }
+}
 
 export interface OfferRow {
   price: number

@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 import { WORKLOAD_PREFILL_META, buildWorkloadPrefillPath } from "./lib/prefill"
-import { WORKLOAD_IDS } from "./data/illustrative-picks"
+import { WORKLOAD_IDS } from "@/lib/workloads"
 import type { WorkloadId } from "@/lib/recommend/v3/types"
 
 /**
@@ -33,7 +33,7 @@ export function WorkloadEntries({ region, currency }: WorkloadEntriesProps) {
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-28">
         <div className="mb-10 max-w-2xl lg:mb-14">
           <p className="eyebrow mb-4">Workloads</p>
-          <h2 id="workloads-title" className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+          <h2 id="workloads-title" className="text-heading font-bold tracking-tight text-foreground">
             Start from what you actually run
           </h2>
           <p className="lede mt-4">
@@ -47,16 +47,14 @@ export function WorkloadEntries({ region, currency }: WorkloadEntriesProps) {
             return (
               <li
                 key={workloadId}
-                className="group flex flex-col rounded-xl border border-border bg-card p-5 transition-colors hover:border-border-strong sm:p-6"
+                className="group flex flex-col rounded-2xl bg-card p-5 shadow-[var(--shadow-elev-1)] ring-1 ring-border/60 transition-shadow hover:shadow-[var(--shadow-elev-2)] sm:p-6"
                 style={{ boxShadow: "var(--shadow-elev-1)" }}
               >
                 <div className="mb-4 flex items-center justify-between">
                   <span aria-hidden="true" className="font-mono text-xs tracking-[0.08em] text-accent">
                     {index}
                   </span>
-                  <span className="rounded-full border border-border px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
-                    {WORKLOAD_CUES[workloadId]}
-                  </span>
+                  <span className="text-caption text-muted">{WORKLOAD_CUES[workloadId]}</span>
                 </div>
                 <h3 className="text-xl font-bold tracking-tight text-foreground">
                   {meta.label}
@@ -65,7 +63,7 @@ export function WorkloadEntries({ region, currency }: WorkloadEntriesProps) {
                 <Link
                   href={buildWorkloadPrefillPath(workloadId, region, currency)}
                   aria-label={`Start match for ${meta.label}`}
-                  className="mt-5 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-accent transition-colors hover:text-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:min-h-0"
+                  className="mt-5 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-accent transition-colors hover:text-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
                   Start match
                   <ArrowRight

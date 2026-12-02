@@ -145,14 +145,16 @@ export interface ImportLaptopItem {
 // ── Private helpers ─────────────────────────────────────────────────────────
 
 function mapWriteError(err: unknown): { error: string; code: WriteErrorCode } {
-  if (err && typeof err === "object" && "code" in err) {
-    const code = (err as { code?: unknown }).code
-    if (code === "P2025") return { error: "Laptop not found", code: "not_found" }
-    if (code === "P2002") {
-      return { error: "Conflict: a record with those values already exists", code: "conflict" }
-    }
+  const prismaCode =
+    err && typeof err === "object" && "code" in err ? (err as { code?: unknown }).code : undefined
+  if (prismaCode === "P2025") return { error: "Laptop not found", code: "not_found" }
+  if (prismaCode === "P2002") {
+    return { error: "Conflict: a record with those values already exists", code: "conflict" }
   }
-  console.error("Catalog write error:", err)
+  // Prisma errors can embed host/port/user - log only the code (or error class
+  // for validation errors, which have no code), never the message.
+  const kind = err instanceof Error ? err.name : "unknown"
+  console.error("Catalog write error:", typeof prismaCode === "string" ? prismaCode : kind)
   return { error: "Database error", code: "unknown" }
 }
 
@@ -166,10 +168,11 @@ function mapWriteError(err: unknown): { error: string; code: WriteErrorCode } {
  *     silently no-op. "/laptops/[slug]" is not a real route (only [id] exists)
  *     but is revalidated anyway for forward-compat; the tag is harmless.
  *
- * The revalidate* calls throw when this module runs OUTSIDE the Next.js
- * runtime (e.g. tsx scripts importing catalog.ts directly — no request/static
- * generation context). The DB write has already committed at that point, so a
- * script must not observe a false failure: log and continue. Inside the app
+ * Outside the Next.js runtime (e.g. tsx scripts importing this module) the
+ * revalidate* calls cannot do useful work; the try/catch below would swallow
+ * the resulting errors. The DB write has already committed by then, so callers
+ * outside Next skip this call entirely (importLaptops opts.revalidate: false)
+ * to avoid 7 pointless revalidate calls and log noise per chunk. Inside the app
  * these calls never throw in practice.
  */
 function invalidateAfterWrite() {
@@ -494,11 +497,12 @@ export async function createLaptopWithPrices(
  */
 export async function importLaptops(
   items: ImportLaptopItem[],
-  opts: { status?: Status } = {}
+  opts: { status?: Status; revalidate?: boolean } = {}
 ): Promise<ImportWriteResult> {
   if (items.length === 0) return { ok: true, imported: 0 }
 
   try {
+    // shortcut: per-batch slug collisions (different raw ids, same slug base) are not reserved; upgrade when bulk imports exceed the curated catalog or duplicate slugs are observed.
     const prepared = await Promise.all(
       items.map(async item => {
         const id = deterministicLaptopId(item.data.brand, item.data.model, item.data.variant)
@@ -543,7 +547,10 @@ export async function importLaptops(
       }
     })
 
-    invalidateAfterWrite()
+    // Standalone scripts (tsx) have no Next request context: the 7 revalidate
+    // calls there cannot do useful work and only add log noise per chunk, so
+    // they pass revalidate: false. API route callers keep the default.
+    if (opts.revalidate !== false) invalidateAfterWrite()
     return { ok: true, imported: items.length }
   } catch (err) {
     return { ok: false, ...mapWriteError(err) }

@@ -194,35 +194,36 @@ describe("attachResultImages (scoring firewall)", () => {
 });
 
 describe("fallback + gallery static markup (no DOM needed)", () => {
-  it("fallback frame is labeled, aspect-reserved, theme-token styled", async () => {
+  it("fallback frame is labelled as illustrative, aspect-reserved and themed", async () => {
     const { ProductImageFallback } = await import("@/components/ui/product-image");
     const html = renderToStaticMarkup(
       createElement(ProductImageFallback, { alt: "Acme Ultra 14", width: 200, height: 112 }),
     );
     expect(html).toContain('role="img"');
-    expect(html).toContain("Image unavailable for Acme Ultra 14");
+    expect(html).toContain("Illustrative photo for Acme Ultra 14 — not the exact model");
     expect(html).toContain("aspect-ratio:200 / 112");
-    expect(html).toContain("bg-card");
-    expect(html).not.toContain("<img");
+    expect(html).toContain("bg-secondary-soft");
+    expect(html).toContain(">Illustrative</span>");
+    expect(html).toContain("<img");
   });
 
-  it("compact tiles render icon-only but keep the accessible label", async () => {
+  it("compact tiles keep the accessible label and the illustrative badge", async () => {
     const { ProductImageFallback } = await import("@/components/ui/product-image");
     const html = renderToStaticMarkup(
       createElement(ProductImageFallback, { alt: "Acme Lite 13", width: 96, height: 64 }),
     );
     expect(html).toContain('role="img"');
-    expect(html).toContain("Image unavailable for Acme Lite 13");
-    expect(html).not.toContain("Image unavailable</span>");
+    expect(html).toContain("Illustrative photo for Acme Lite 13 — not the exact model");
+    expect(html).toContain(">Illustrative</span>");
   });
 
-  it("gallery with no valid image renders the honest fallback slot, never thumbnails", async () => {
+  it("gallery with no valid image renders the labelled illustrative slot, never thumbnails", async () => {
     const { DetailGallery } = await import("@/components/ui/detail-gallery");
     const html = renderToStaticMarkup(
       createElement(DetailGallery, { images: [], brand: "Acme", model: "Ultra 14" }),
     );
-    expect(html).toContain("Image unavailable for Acme Ultra 14");
-    expect(html).not.toContain("<img");
+    expect(html).toContain("Illustrative photo for Acme Ultra 14 — not the exact model");
+    expect(html).toContain("<img");
     expect(html).not.toContain("thumbnail");
   });
 

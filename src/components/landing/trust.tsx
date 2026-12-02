@@ -13,73 +13,70 @@ export function honestLimitsCopy(laptopCount: number): string {
   return base
 }
 
+const ROWS = [
+  {
+    index: "01",
+    title: "No paid placement",
+    body: "We do not currently use affiliate links. If we add them, they will never influence which machines rank or in what order. The matcher never sees them.",
+    tag: "Scoring firewall",
+  },
+  {
+    index: "02",
+    title: "Explained ranking",
+    body: "Every pick shows its strengths, compromises and conflicting preferences. The reasoning is part of the result, not hidden behind a score.",
+    tag: "Evidence shown",
+  },
+  {
+    index: "03",
+    title: "Honest limits",
+    body: "Missing specs, stale prices and relaxed constraints are labelled, never filled with estimates. What we do not know stays visible.",
+    tag: "Live counts",
+  },
+] as const
+
 /**
- * Trust: evidence rows — strong statement, supporting evidence,
- * and a mono tag chip per row. Counts stay live from the catalog.
+ * Trust — a public evidence ledger. Strong statement left, ruled rows right,
+ * live counts in the footer. No badges, no seals.
  */
 export function Trust({ laptopCount, priceCount, regionCount }: TrustProps) {
   return (
     <section id="trust" aria-labelledby="trust-title" className="border-b border-border">
-      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-28">
-        <div className="grid gap-12 lg:grid-cols-12">
+      <div className="mx-auto max-w-[88rem] px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+        <div className="grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-4">
-            <p className="eyebrow mb-4">Trust</p>
-            <h2 id="trust-title" className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-              Rankings are never sold
+            <p className="eyebrow mb-5">Trust</p>
+            <h2 id="trust-title" className="max-w-sm text-heading text-foreground">
+              Rankings are never sold.
             </h2>
-            <p className="lede mt-4">
-              Matching runs on spec sheets and your workload profile. Money never touches the ranking.
+            <p className="lede mt-5">
+              Matching runs on spec sheets and your workload profile. Commissions
+              never touch the ranking — the price you pay does, through Value.
             </p>
-            <p className="mt-6 font-mono text-xs leading-relaxed text-muted">
+            <p className="mt-6 font-mono text-[10px] uppercase leading-relaxed tracking-[0.14em] text-muted">
               {laptopCount.toLocaleString()} machines · {priceCount.toLocaleString()} price points ·{" "}
               {regionCount.toLocaleString()} regions
             </p>
+            <p className="mt-2 text-xs leading-relaxed text-muted">
+              {honestLimitsCopy(laptopCount)}
+            </p>
           </div>
+
           <div className="lg:col-span-8">
-            <div className="overflow-hidden rounded-xl border border-border bg-card"
-              style={{ boxShadow: "var(--shadow-elev-1)" }}
-            >
-              <div className="grid gap-2 border-b border-border p-5 sm:grid-cols-12 sm:gap-4 sm:p-6">
-                <div className="sm:col-span-9">
-                  <h3 className="text-base font-semibold text-foreground">
-                    Zero affiliate bias
+            <div className="border-t border-border">
+              {ROWS.map((row) => (
+                <div
+                  key={row.title}
+                  className="grid gap-3 border-b border-border py-6 sm:grid-cols-12 sm:items-baseline sm:gap-6"
+                >
+                  <h3 className="text-base font-semibold text-foreground sm:col-span-4">
+                    {row.title}
                   </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-muted">
-                    Retailer links may earn a commission, but commissions never influence
-                    which machines rank or in what order. The matcher never sees them.
+                  <p className="text-sm leading-relaxed text-muted sm:col-span-7">{row.body}</p>
+                  <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-text-tertiary sm:col-span-1 sm:text-right">
+                    {row.tag}
                   </p>
                 </div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted sm:col-span-3 sm:pt-1 sm:text-right">
-                  <span className="inline-block rounded-full border border-border px-2.5 py-1">firewall</span>
-                </p>
-              </div>
-              <div className="grid gap-2 border-b border-border p-5 sm:grid-cols-12 sm:gap-4 sm:p-6">
-                <div className="sm:col-span-9">
-                  <h3 className="text-base font-semibold text-foreground">
-                    Explained ranking
-                  </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-muted">
-                    Every pick shows its strengths, compromises, and conflicts — the reasoning
-                    is part of the result, not hidden behind the score.
-                  </p>
-                </div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted sm:col-span-3 sm:pt-1 sm:text-right">
-                  <span className="inline-block rounded-full border border-border px-2.5 py-1">evidence</span>
-                </p>
-              </div>
-              <div className="grid gap-2 p-5 sm:grid-cols-12 sm:gap-4 sm:p-6">
-                <div className="sm:col-span-9">
-                  <h3 className="text-base font-semibold text-foreground">
-                    Honest limits
-                  </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-muted">
-                    {honestLimitsCopy(laptopCount)}
-                  </p>
-                </div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted sm:col-span-3 sm:pt-1 sm:text-right">
-                  <span className="inline-block rounded-full border border-border px-2.5 py-1">live counts</span>
-                </p>
-              </div>
+              ))}
             </div>
           </div>
         </div>

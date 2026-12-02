@@ -1,15 +1,19 @@
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — SpecWise",
+  title: "Privacy Policy - SpecWise",
   description: "What data SpecWise stores, why, and how to contact us about it.",
+  alternates: { canonical: "/privacy" },
 }
 
 export default function PrivacyPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-16 sm:py-20">
-      <h1 className="text-3xl font-bold tracking-tight text-foreground">Privacy Policy</h1>
-      <p className="mt-2 text-sm text-muted">Last updated: August 2026</p>
+    <article className="prose-manual mx-auto max-w-3xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+      <p className="kicker mb-4">Privacy / Plain English</p>
+      <h1 className="text-foreground">Privacy Policy</h1>
+      <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+        Last updated: August 2026
+      </p>
 
       <section className="mt-8">
         <h2 className="text-lg font-semibold text-foreground">What we store</h2>
@@ -32,10 +36,10 @@ export default function PrivacyPage() {
       <section className="mt-8">
         <h2 className="text-lg font-semibold text-foreground">Affiliate links</h2>
         <p className="mt-3 text-sm leading-relaxed text-muted">
-          Some retailer links on this site are affiliate links. If you buy through one of
-          them, we may earn a commission at no extra cost to you. Affiliate networks may
-          record that a referral came from this site, but we do not receive your purchase
-          details.
+          We do not currently use affiliate links. If we add them, this page will describe
+          them, and they will never affect the ranking or the order of results. Affiliate
+          networks would only record that a referral came from this site; we would not
+          receive your purchase details.
         </p>
       </section>
 
@@ -49,6 +53,6 @@ export default function PrivacyPage() {
           .
         </p>
       </section>
-    </div>
+    </article>
   )
 }

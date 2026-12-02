@@ -20,6 +20,13 @@ const REGION_COOKIE_MAX_AGE = 60 * 60 * 24 * 365 // 1 year
  * default "US" applies consistently to every device on localhost.
  */
 export default function proxy(request: NextRequest) {
+  // The legacy favicon file is binary and cannot be regenerated in-place.
+  // Serve the new SVG mark for /favicon.ico too, so old links and cached
+  // browser requests show the current identity.
+  if (request.nextUrl.pathname === "/favicon.ico") {
+    return NextResponse.rewrite(new URL("/icon.svg", request.url))
+  }
+
   if (request.cookies.has(REGION_COOKIE)) return NextResponse.next()
 
   const country = (
@@ -50,6 +57,6 @@ export const config = {
   // Skip static assets / images / font / metadata files; everything else
   // (pages + API) is region-relevant.
   matcher: [
-    "/((?!_next/static|_next/image|favicon\\.ico|robots\\.txt|sitemap\\.xml|manifest\\.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2?)$).*)",
+    "/((?!_next/static|_next/image|robots\\.txt|sitemap\\.xml|manifest\\.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff2?)$).*)",
   ],
 }

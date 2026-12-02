@@ -9,11 +9,18 @@
  *   (requirements.ts:108-111 demotion; :116-128 macOS verbatim).
  * - intentHardBlocks mirrored inline (engine.ts:367-378).
  * - RELAX_OPS order mirrored (engine.ts:101-143).
- * - Inert-drop rule: gpu-target and displaySize-target are fully inert —
- *   no hard reader (hardStateFrom reads kind=hard only), no targetFit reader
- *   (scoring.ts:83-107 reads targetClass==="B" only; both ids fall to the
- *   inert default), no missedPreferred reader (engine.ts:344-363 covers only
- *   battery/weight/refresh/vram/ram/storage) — so they are dropped silently.
+ * - Inert-drop rule: gpu, displaySize and color-prefer targets have no engine
+ *   reader — no targetFit preference effect (scoring.ts:83-107 reads
+ *   targetClass==="B" only and its color-prefer branch is an explicit short=0
+ *   confirmation), no missedPreferred reader (engine.ts:344-363 covers only
+ *   battery/weight/refresh/vram/ram/storage), and no capsContextFor reader
+ *   (screen prefs come from profile.priorities only). Workload proposals no
+ *   longer emit them; the schema and the quiz store can still carry a gpu
+ *   target, so these drop-guards remain for legacy/share payloads — the review
+ *   must never promise an effect the engine does not deliver.
+ * - A hard `*-prefer` id (touch/resolution/oled/color/brand/upgrade/os) has no
+ *   hard reader in hardStateFrom, so the review drops it too; only its target
+ *   form (targetClass "B") is scored.
  */
 import type { CanonicalProfile, Requirement, WorkloadId } from "./types";
 import { buildRequirements } from "./requirements";
@@ -61,7 +68,7 @@ export interface RequirementInterpretation {
   occasionalNote: string | null;
 }
 
-// User-facing workload names — mirrors WORKLOAD_CARDS (V3Quiz.tsx:23-30).
+// User-facing workload names - mirrors WORKLOAD_CARDS (quiz-constants.ts).
 const WORKLOAD_LABELS: Record<WorkloadId, string> = {
   dev: "Coding & software",
   gaming: "Gaming",
@@ -229,6 +236,11 @@ const FLAG_IDS: ReadonlySet<string> = new Set([
   "battery",
 ]);
 
+// Ids with no engine reader (see header). Workload proposals no longer emit
+// them, but the schema and quiz store can still carry them, so the review drops
+// them instead of promising a preference.
+const INERT_IDS: ReadonlySet<string> = new Set(["gpu", "displaySize", "color-prefer"]);
+
 function honestNoteFor(r: Requirement): string {
   if (r.id === "os-prefer" && typeof r.target === "string") {
     // os-prefer is the only user-authored Prefer with a genuine ranking
@@ -296,26 +308,28 @@ export function interpretProfile(profile: CanonicalProfile): RequirementInterpre
   const userHards: Requirement[] = [];
 
   for (const r of profile.requirements) {
-    if (r.kind === "hard" && r.provenance.source === "workload") {
-      // requirements.ts:108-111 — workload-sourced hards never harden;
-      // demoted to target. gpu/displaySize targets are fully inert (see
-      // header comment), so they are dropped silently here too.
-      if (r.id === "gpu" || r.id === "displaySize") continue;
+    const isHard = r.kind === "hard";
+    // A hard `*-prefer` has no hard reader (hardStateFrom has no such case);
+    // showing it as a must-have would promise a filter the engine ignores.
+    if (isHard && r.id.endsWith("-prefer")) continue;
+    if (isHard && r.provenance.source === "workload") {
+      // requirements.ts:108-111 - workload-sourced hards never harden;
+      // demoted to target, so these ids carry no engine reader either.
+      if (INERT_IDS.has(r.id)) continue;
       const text = humanText(r, profile.currency);
       if (text == null) continue;
       preferences.push({ id: r.id, text, honestNote: honestNoteFor(r) });
       continue;
     }
-    if (r.kind === "hard") {
+    if (isHard) {
       const text = humanText(r, profile.currency);
       if (text == null) continue;
       mustHaves.push({ id: r.id, text });
       userHards.push(r);
       continue;
     }
-    // Targets: gpu-target and displaySize-target are fully inert — drop
-    // silently (no hard/targetFit/missedPreferred reader; see header).
-    if (r.id === "gpu" || r.id === "displaySize") continue;
+    // Targets with no engine reader are dropped silently (see header).
+    if (INERT_IDS.has(r.id)) continue;
     const text = humanText(r, profile.currency);
     if (text == null) continue;
     preferences.push({ id: r.id, text, honestNote: honestNoteFor(r) });

@@ -12,6 +12,7 @@ const ADMIN_KEY = process.env.ADMIN_API_KEY
 
 /** Same cookie guard the /admin page uses (browser actions can't send headers). */
 async function isAdminAuthed(): Promise<boolean> {
+  if (!ADMIN_KEY) return false
   const c = await cookies()
   return c.get("admin_key")?.value === ADMIN_KEY
 }

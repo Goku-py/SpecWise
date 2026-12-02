@@ -36,7 +36,7 @@ function writeStored(choice: ThemeChoice): void {
 
 function applyEffective(effective: EffectiveTheme): void {
   const root = document.documentElement
-  if (effective === "light") root.setAttribute("data-theme", "light")
+  if (effective === "dark") root.setAttribute("data-theme", "dark")
   else root.removeAttribute("data-theme")
 }
 
@@ -104,4 +104,14 @@ export function useTheme(): ThemeContextValue {
   const ctx = useContext(ThemeContext)
   if (!ctx) throw new Error("useTheme must be used within ThemeProvider")
   return ctx
+}
+
+/** Reset to the default (system) theme from a settings action. */
+export function resetThemePreference(): void {
+  try {
+    window.localStorage.removeItem(THEME_STORAGE_KEY)
+  } catch {
+    // Ignore storage failures; readers fall back to "system".
+  }
+  notifyStored()
 }

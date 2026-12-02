@@ -30,6 +30,7 @@ const LOOK_AT = new THREE.Vector3(0, 0.25, 0);
  */
 function StudioEnv() {
   const { gl, scene } = useThree();
+  /* eslint-disable react-hooks/immutability -- R3F: assigning scene.environment is the three.js API */
   useEffect(() => {
     const pmrem = new THREE.PMREMGenerator(gl);
     const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -41,6 +42,7 @@ function StudioEnv() {
       pmrem.dispose();
     };
   }, [gl, scene]);
+  /* eslint-enable react-hooks/immutability */
   return null;
 }
 
@@ -52,6 +54,7 @@ function Rig({
   reduced: boolean;
 }) {
   const { camera } = useThree();
+  /* eslint-disable react-hooks/immutability -- R3F frame loop mutates three.js objects by design */
   useFrame((_, dt) => {
     if (reduced) return;
     const p = pointerRef.current ?? { x: 0, y: 0 };
@@ -62,6 +65,7 @@ function Rig({
     camera.position.z = THREE.MathUtils.damp(camera.position.z, BASE_CAM[2], 4, dt);
     camera.lookAt(LOOK_AT);
   });
+  /* eslint-enable react-hooks/immutability */
   return null;
 }
 
@@ -72,7 +76,6 @@ function Rig({
 export default function HeroLaptopScene({
   quality,
   activeParts,
-  inView: _inView,
   pointerRef,
   reduced,
 }: HeroLaptopSceneProps) {
@@ -81,6 +84,7 @@ export default function HeroLaptopScene({
 
   useEffect(() => {
     if (!animated) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reset the explode target when animation is disabled
       setExplodeTarget(0);
       return;
     }

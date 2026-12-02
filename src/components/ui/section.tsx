@@ -11,25 +11,34 @@ interface SectionProps {
 }
 
 /**
- * Landing section shell: consistent py-16 lg:py-24 rhythm inside a
- * max-w-7xl container. Heading block wires aria-labelledby when a title
- * is provided; callers pass a custom labelledby via `labelledBy` when
- * they render their own heading.
+ * Section shell: a hairline top rule, a mono overline and a heading, then the content grid.
+ * and a serif heading, then the content grid. Callers can pass className to
+ * remove the rule where the section is already bounded.
  */
 export function Section({ id, eyebrow, title, lede, children, className }: SectionProps) {
   const titleId = id ? `${id}-title` : undefined
   return (
-    <section id={id} aria-labelledby={title ? titleId : undefined} className={cn("py-16 lg:py-24", className)}>
+    <section
+      id={id}
+      aria-labelledby={title ? titleId : undefined}
+      className={cn("border-t border-border py-16 lg:py-24", className)}
+    >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {(eyebrow || title || lede) && (
-          <div className="mb-10 max-w-2xl">
-            {eyebrow && <p className="eyebrow mb-3">{eyebrow}</p>}
-            {title && (
-              <h2 id={titleId} className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                {title}
-              </h2>
+          <div className="mb-10 grid gap-6 lg:grid-cols-12 lg:items-end">
+            <div className="lg:col-span-7">
+              {eyebrow && <p className="eyebrow mb-4">{eyebrow}</p>}
+              {title && (
+                <h2 id={titleId} className="max-w-2xl text-heading text-foreground">
+                  {title}
+                </h2>
+              )}
+            </div>
+            {lede && (
+              <div className="lg:col-span-5">
+                <p className="lede lg:ml-auto">{lede}</p>
+              </div>
             )}
-            {lede && <p className="lede mt-3">{lede}</p>}
           </div>
         )}
         {children}

@@ -145,6 +145,12 @@ export interface RankedItemDTO {
   } | null;
   capabilities: Record<string, number | null>;
   specs: Record<string, number | string | boolean | null>;
+  /**
+   * Presentation-only enrichment attached AFTER scoring by the server
+   * (attachResultImages). Optional: legacy/engine output carries no image and
+   * every item degrades to the designed fallback. Never read by scoring.
+   */
+  imageUrl?: string | null;
 }
 
 export interface RecommendationDTO {

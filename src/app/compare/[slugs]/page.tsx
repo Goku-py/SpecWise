@@ -14,10 +14,12 @@ import { isAllowedProductImageUrl } from "@/lib/product-image"
 import { getRegionFromCookies } from "@/lib/region"
 import { getRegion } from "@/lib/regions"
 import { stringifyJsonLd } from "@/lib/jsonld"
+import { siteUrl } from "@/lib/site-url"
 import { formatPrice } from "@/lib/utils"
+import { cleanModelName } from "@/lib/laptop-display"
 import type { LaptopDetail, PriceEntry } from "@/lib/types"
 
-const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"
+const BASE_URL = siteUrl()
 
 // Region cookie drives prices + JSON-LD (same contract as /laptops/[id]).
 export const dynamic = "force-dynamic"
@@ -282,7 +284,7 @@ export default async function CompareSlugsPage({ params }: ComparePageProps) {
   const { rows, hiddenCount } = visibleCompareRows(laptops)
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
+    <div className="mx-auto max-w-[88rem] px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: stringifyJsonLd(jsonLd) }}
@@ -290,29 +292,31 @@ export default async function CompareSlugsPage({ params }: ComparePageProps) {
 
       <Link
         href="/laptops"
-        className="mb-6 inline-flex items-center gap-1.5 text-sm text-muted transition hover:text-foreground"
+        className="link-rule link-rule-hover mb-6 inline-flex min-h-9 items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted"
       >
-        <ArrowLeft className="h-4 w-4" /> Back to browse
+        <ArrowLeft className="h-3.5 w-3.5" /> Back to catalog
       </Link>
 
-      <header className="mb-6">
-        <p className="font-mono text-[10px] uppercase tracking-wider text-accent">
-          Side-by-side comparison
-        </p>
-        <h1 className="mt-1 text-2xl font-bold text-foreground sm:text-3xl">
-          {nameOf(a)} <span className="text-muted">vs</span> {nameOf(b)}
+      <header className="mb-8 border-b border-border pb-6">
+        <p className="kicker mb-3">Head to head</p>
+        <h1 className="text-heading text-foreground">
+          {a.brand} {cleanModelName(a.model)}{" "}
+          <span className="font-sans text-lg text-muted">vs</span>{" "}
+          {b.brand} {cleanModelName(b.model)}
         </h1>
       </header>
 
       {/* GEO summary — factual 2-sentence block for AI answer engines */}
       <section
         aria-label="Quick comparison summary"
-        className="mb-8 rounded border border-accent/30 bg-accent/5 p-4 sm:p-5"
+        className="mb-8 border border-border bg-card"
       >
-        <h2 className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
-          Quick comparison
-        </h2>
-        <p className="text-sm leading-relaxed text-foreground">{summary}</p>
+        <div className="border-b border-border px-5 py-3">
+          <h2 className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+            Quick comparison
+          </h2>
+        </div>
+        <p className="px-5 py-4 text-sm leading-relaxed text-foreground">{summary}</p>
       </section>
 
       {/* Stored personalization (bound results only, display-only) */}
@@ -330,7 +334,7 @@ export default async function CompareSlugsPage({ params }: ComparePageProps) {
       <p className="mt-6 text-xs text-muted">
         Prices shown for {regionPhrase(region.code)}. Run the{" "}
         <Link href="/quiz" className="text-accent transition hover:underline">
-          laptop quiz
+          match
         </Link>{" "}
         to see which of these fits your workload.
       </p>

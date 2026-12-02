@@ -1,15 +1,16 @@
 import type { CanonicalProfile, WorkloadId } from "@/lib/recommend/v3/types";
 import { CanonicalProfileSchema } from "@/lib/recommend/v3/validate";
 import { buildV3SharePath } from "@/lib/share";
+import { WORKLOAD_LABELS } from "@/lib/workloads";
 
 /** Display labels for workload prefill links (P0 static cards). */
 export const WORKLOAD_PREFILL_META: Record<WorkloadId, { label: string; blurb: string }> = {
-  dev: { label: "Development", blurb: "RAM-heavy multitasking, containers, and long compile sessions." },
-  gaming: { label: "Gaming", blurb: "Discrete GPU, high refresh panels, and thermal headroom." },
-  "ai-ml": { label: "AI & ML", blurb: "VRAM capacity and sustained compute for local models." },
-  "video-photo": { label: "Video & Photo", blurb: "Color-accurate high-resolution displays and fast storage." },
-  "cad-3d": { label: "CAD & 3D", blurb: "Certified-class GPUs and memory for large assemblies." },
-  "study-office": { label: "Study & Office", blurb: "Light carry, all-day battery, and quiet keyboards." },
+  dev: { label: WORKLOAD_LABELS.dev, blurb: "RAM-heavy multitasking, containers, and long compile sessions." },
+  gaming: { label: WORKLOAD_LABELS.gaming, blurb: "Discrete GPU, high refresh panels, and thermal headroom." },
+  "ai-ml": { label: WORKLOAD_LABELS["ai-ml"], blurb: "VRAM capacity and sustained compute for local models." },
+  "video-photo": { label: WORKLOAD_LABELS["video-photo"], blurb: "Color-accurate high-resolution displays and fast storage." },
+  "cad-3d": { label: WORKLOAD_LABELS["cad-3d"], blurb: "Strong graphics and plenty of memory for large assemblies." },
+  "study-office": { label: WORKLOAD_LABELS["study-office"], blurb: "Light carry, all-day battery, and quiet keyboards." },
 };
 
 /**

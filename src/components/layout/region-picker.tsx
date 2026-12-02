@@ -33,12 +33,12 @@ export function RegionPicker({
   const selected = useClientRegion(currentRegion)
   const currency = CURRENCIES.find(c => (c.countries as readonly string[]).includes(selected.code))
 
-  function select(code: string) {
+  async function select(code: string) {
     setOpen(false)
     // Optimistic: every subscriber (pickers, detail pricing) re-renders now.
-    void setClientRegion(code)
-    // Server-rendered region data (catalog grid, quiz, results) catches up.
-    router.refresh()
+    const ok = await setClientRegion(code)
+    // Only refresh server data once the cookie write is confirmed.
+    if (ok) router.refresh()
   }
 
   function handleKeyDown(e: React.KeyboardEvent) {
@@ -86,15 +86,16 @@ export function RegionPicker({
   return (
     <div className="relative" ref={containerRef} onKeyDown={handleKeyDown}>
       <button
+        type="button"
         onClick={() => { setOpen(!open); setFocusedIndex(-1) }}
         aria-expanded={open}
         aria-haspopup="listbox"
         aria-label="Select region"
-        className="flex min-h-10 items-center gap-1.5 rounded px-2.5 py-1.5 text-sm text-muted transition hover:bg-card hover:text-foreground"
+        className="flex min-h-10 items-center gap-1.5 rounded-sm px-2.5 py-1.5 font-mono text-[11px] text-muted transition-colors hover:bg-card-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
         <span aria-hidden="true">{selected.flag}</span>
-        <span className="font-mono text-xs">{selected.code}</span>
-        {currency && <span className="text-muted text-xs">({currency.symbol})</span>}
+        <span>{selected.code}</span>
+        {currency && <span className="text-text-tertiary">({currency.symbol})</span>}
       </button>
       {open && (
         <div
@@ -102,26 +103,28 @@ export function RegionPicker({
           role="listbox"
           aria-label="Available regions"
           className={cn(
-            "absolute right-0 z-50 w-48 rounded border border-border bg-card p-1 shadow-xl",
+            "absolute right-0 z-50 w-52 border border-border bg-card p-1",
             placement === "top" ? "bottom-full mb-1" : "top-full mt-1"
           )}
         >
           {REGIONS.map((r, i) => (
             <button
               key={r.code}
+              type="button"
               role="option"
               aria-selected={selected.code === r.code}
               tabIndex={-1}
               data-index={i}
-              onClick={() => select(r.code)}
-              className={`flex w-full items-center gap-2 rounded px-3 py-2 text-sm transition ${
+              onClick={() => void select(r.code)}
+              className={`flex min-h-9 w-full items-center gap-2 rounded-sm px-3 py-2 text-sm transition-colors ${
                 selected.code === r.code
-                  ? "bg-accent/10 text-accent"
+                  ? "bg-secondary text-accent"
                   : "text-muted hover:bg-card-hover hover:text-foreground"
               }`}
             >
               <span aria-hidden="true">{r.flag}</span>
               <span>{r.label}</span>
+              <span className="ml-auto font-mono text-[10px] text-text-tertiary">{r.currency}</span>
             </button>
           ))}
         </div>

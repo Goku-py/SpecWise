@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { CanonicalProfile, Requirement } from "@/lib/recommend/v3/types";
 import { interpretProfile } from "@/lib/recommend/v3/interpret";
+import { buildRequirements } from "@/lib/recommend/v3/requirements";
 
 function prof(over: Partial<CanonicalProfile> = {}): CanonicalProfile {
   return {
@@ -380,5 +381,94 @@ describe("inert targets are dropped silently", () => {
     );
     expect(i.preferences).toEqual([]);
     expect(i.mustHaves).toEqual([]);
+  });
+
+  it("color-prefer (share payload) produces no preference or must-have entry", () => {
+    const i = interpretProfile(
+      prof({
+        requirements: [
+          req({
+            id: "color-prefer",
+            kind: "target",
+            targetClass: "A",
+            importance: 2,
+            target: true,
+            provenance: { source: "workload", workloadId: "video-photo", reason: "Color-accuracy target" },
+            userMust: false,
+          }),
+        ],
+      }),
+    );
+    expect(i.preferences).toEqual([]);
+    expect(i.mustHaves).toEqual([]);
+  });
+
+  it("color-prefer hard (share payload) is not shown as a constraint", () => {
+    const i = interpretProfile(
+      prof({
+        requirements: [
+          req({
+            id: "color-prefer",
+            kind: "hard",
+            importance: 2,
+            target: true,
+            provenance: { source: "advanced", reason: "Color required" },
+            userMust: true,
+          }),
+        ],
+      }),
+    );
+    expect(i.mustHaves).toEqual([]);
+    expect(i.fixedConstraints).toEqual([]);
+    expect(i.relaxableConstraints).toEqual([]);
+  });
+
+  it("hard *-prefer ids are not shown as constraints", () => {
+    const i = interpretProfile(
+      prof({
+        requirements: [
+          req({
+            id: "touch-prefer",
+            kind: "hard",
+            importance: 2,
+            target: true,
+            provenance: { source: "advanced", reason: "Touch required" },
+            userMust: true,
+          }),
+          req({
+            id: "os-prefer",
+            kind: "hard",
+            importance: 2,
+            target: "windows",
+            provenance: { source: "advanced", reason: "OS required" },
+            userMust: true,
+          }),
+        ],
+      }),
+    );
+    expect(i.mustHaves).toEqual([]);
+    expect(i.fixedConstraints).toEqual([]);
+    expect(i.relaxableConstraints).toEqual([]);
+  });
+
+  it("workload proposals no longer emit gpu/color-prefer/displaySize targets", () => {
+    const { requirements } = buildRequirements(
+      prof({
+        workloads: [
+          { id: "ai-ml", importance: "primary", subprofile: null },
+          { id: "video-photo", importance: "secondary", subprofile: null },
+          { id: "cad-3d", importance: "secondary", subprofile: null },
+        ],
+      }),
+    );
+    const targets = new Set(
+      requirements.filter((r) => r.kind === "target").map((r) => r.id),
+    );
+    expect(targets.has("gpu")).toBe(false);
+    expect(targets.has("color-prefer")).toBe(false);
+    expect(targets.has("displaySize")).toBe(false);
+    // Sanity: engine-consumed proposals are still emitted.
+    expect(targets.has("vram")).toBe(true);
+    expect(targets.has("storage")).toBe(true);
   });
 });

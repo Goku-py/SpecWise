@@ -2,80 +2,105 @@
 
 import { memo } from "react"
 import Link from "next/link"
-import { Cpu, MemoryStick, HardDrive, Monitor, ChevronRight } from "lucide-react"
+import { ArrowUpRight } from "lucide-react"
 import { formatPrice } from "@/lib/utils"
+import { cleanModelName, friendlyUseCase } from "@/lib/laptop-display"
 import { ProductImage } from "@/components/ui/product-image"
 import type { CatalogLaptop } from "@/lib/types"
 
-export const LaptopCard = memo(function LaptopCard({ laptop, priority }: { laptop: CatalogLaptop; priority?: boolean }) {
+/**
+ * Catalog entry card: image plate, serif name, ruled spec list, price and an
+ * arrow. No icons — the labels carry the structure, which keeps the grid calm.
+ */
+export const LaptopCard = memo(function LaptopCard({
+  laptop,
+  priority,
+}: {
+  laptop: CatalogLaptop
+  priority?: boolean
+}) {
   // Phase 2a: prefer the slug URL; legacy ids contain spaces and must be encoded.
   const href = laptop.slug
     ? `/laptops/${laptop.slug}`
     : `/laptops/${encodeURIComponent(laptop.id)}`
+  const displayName = cleanModelName(laptop.model)
+  const useCase = friendlyUseCase(laptop)
+
   return (
     <Link
       href={href}
-      className="group animate-fade-in block rounded border border-border bg-card p-5 transition-all hover:border-accent/20 hover:bg-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      className="group flex flex-col border border-border bg-card transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
     >
-      {/* Image */}
-      <div className="mb-4 flex h-32 items-center justify-center rounded border border-border bg-background">
+      <div className="relative flex h-40 items-center justify-center border-b border-border bg-paper p-5">
         <ProductImage
           src={laptop.imageUrl}
           alt={`${laptop.brand} ${laptop.model}`}
-          width={200}
-          height={112}
+          width={220}
+          height={120}
           priority={priority}
-          sizes="(max-width: 640px) 45vw, 200px"
-          className="max-h-28 object-contain transition-transform group-hover:scale-105"
+          sizes="(max-width: 640px) 45vw, 220px"
+          className="max-h-28 object-contain"
         />
+        {laptop.isPopular && (
+          <span className="absolute left-3 top-3 border border-accent/40 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-accent">
+            Popular
+          </span>
+        )}
       </div>
 
-      {/* Brand + Model */}
-      <div className="mb-3">
-        <div className="flex items-start justify-between gap-2">
-          <h3 className="text-sm font-semibold text-foreground">
-            {laptop.brand} {laptop.model}
-            {laptop.variant && <span className="text-muted"> ({laptop.variant})</span>}
-          </h3>
-          {laptop.isPopular && (
-            <span className="shrink-0 rounded border border-accent/20 bg-accent/10 px-2 py-0.5 text-[10px] font-medium text-accent">
-              Popular
-            </span>
-          )}
-        </div>
-        <p className="mt-0.5 font-mono text-[10px] text-muted">{laptop.os}</p>
-      </div>
+      <div className="flex flex-1 flex-col p-4">
+        <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted">
+          {laptop.brand} · {laptop.os}
+        </p>
+        <h3
+          className="mt-1 text-xl font-semibold leading-tight text-foreground transition-colors group-hover:text-accent"
+          title={`${laptop.brand} ${laptop.model}${laptop.variant ? ` — ${laptop.variant}` : ""}`}
+        >
+          {displayName}
+        </h3>
+        <p className="mt-1 text-xs text-muted">{useCase}</p>
 
-      {/* Key Specs */}
-      <div className="mb-3 grid grid-cols-2 gap-x-3 gap-y-1.5 font-mono text-[10px] text-muted">
-        <div className="flex items-center gap-1.5">
-          <Cpu className="h-3.5 w-3.5 shrink-0" />
-          <span className="truncate">{laptop.cpuBrand} {laptop.cpuFamily}</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <MemoryStick className="h-3.5 w-3.5 shrink-0" />
-          <span>{laptop.ramAmount} GB</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <HardDrive className="h-3.5 w-3.5 shrink-0" />
-          <span>{laptop.storageAmount} GB {laptop.storageType}</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <Monitor className="h-3.5 w-3.5 shrink-0" />
-          <span>{laptop.displaySize}{'"'}{laptop.displayResolution ? ` ${laptop.displayResolution}` : ""}</span>
-        </div>
-      </div>
+        <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-border pt-3">
+          <div>
+            <dt className="data-label">CPU</dt>
+            <dd className="mt-0.5 truncate text-xs text-foreground" title={`${laptop.cpuBrand} ${laptop.cpuFamily}`}>
+              {laptop.cpuFamily}
+            </dd>
+          </div>
+          <div>
+            <dt className="data-label">Memory</dt>
+            <dd className="mt-0.5 text-xs text-foreground">{laptop.ramAmount} GB</dd>
+          </div>
+          <div>
+            <dt className="data-label">Storage</dt>
+            <dd className="mt-0.5 text-xs text-foreground">
+              {laptop.storageAmount} GB {laptop.storageType}
+            </dd>
+          </div>
+          <div>
+            <dt className="data-label">Display</dt>
+            <dd className="mt-0.5 text-xs text-foreground">
+              {laptop.displaySize}&quot;
+              {laptop.displayResolution ? ` ${laptop.displayResolution}` : ""}
+            </dd>
+          </div>
+        </dl>
 
-      {/* Price + CTA */}
-      <div className="flex items-center justify-between border-t border-border pt-3">
-        <div>
-          {laptop.price != null ? (
-            <span className="font-mono text-sm font-bold text-foreground">{formatPrice(laptop.price, laptop.currency)}</span>
-          ) : (
-            <span className="text-xs text-muted">Price unavailable</span>
-          )}
+        <div className="mt-auto flex items-end justify-between gap-3 border-t border-border pt-3">
+          <div>
+            <p className="data-label">From</p>
+            {laptop.price != null ? (
+              <span className="font-mono text-sm text-foreground">
+                {formatPrice(laptop.price, laptop.currency)}
+              </span>
+            ) : (
+              <span className="font-mono text-[10px] uppercase text-muted">Unavailable</span>
+            )}
+          </div>
+          <span className="inline-flex size-8 items-center justify-center border border-border text-muted transition-colors group-hover:border-accent group-hover:text-accent">
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
         </div>
-        <ChevronRight className="h-4 w-4 text-muted transition-transform group-hover:translate-x-1" />
       </div>
     </Link>
   )
@@ -83,20 +108,20 @@ export const LaptopCard = memo(function LaptopCard({ laptop, priority }: { lapto
 
 export function SkeletonCard() {
   return (
-    <div className="animate-pulse rounded border border-border bg-card p-5">
-      <div className="mb-4 h-32 rounded bg-card-hover" />
+    <div className="animate-pulse border border-border bg-card p-4">
+      <div className="mb-4 h-40 border border-border bg-paper" />
       <div className="mb-3 space-y-2">
-        <div className="h-4 w-3/4 rounded bg-card-hover" />
-        <div className="h-3 w-1/2 rounded bg-card-hover" />
+        <div className="h-3 w-1/3 rounded-sm bg-secondary-soft" />
+        <div className="h-5 w-3/4 rounded-sm bg-secondary-soft" />
       </div>
-      <div className="mb-3 grid grid-cols-2 gap-1.5">
+      <div className="mb-4 grid grid-cols-2 gap-2">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="h-3 w-full rounded bg-card-hover" />
+          <div key={i} className="h-8 rounded-sm bg-secondary-soft" />
         ))}
       </div>
       <div className="flex items-center justify-between border-t border-border pt-3">
-        <div className="h-5 w-20 rounded bg-card-hover" />
-        <div className="h-4 w-4 rounded bg-card-hover" />
+        <div className="h-4 w-20 rounded-sm bg-secondary-soft" />
+        <div className="h-8 w-8 rounded-sm bg-secondary-soft" />
       </div>
     </div>
   )

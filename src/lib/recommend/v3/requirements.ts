@@ -12,10 +12,7 @@ function workloadProposals(
   profile: CanonicalProfile,
 ): Requirement[] {
   const out: Requirement[] = [];
-  const primSec = profile.workloads.filter((w) => w.importance !== "occasional");
   const all = profile.workloads;
-  void primSec;
-  const has = (id: WorkloadId) => all.some((w) => w.id === id);
   const prov = (id: WorkloadId, reason: string): Requirement["provenance"] => ({
     source: "workload",
     workloadId: id,
@@ -45,22 +42,18 @@ function workloadProposals(
     }
     if (w.id === "ai-ml") {
       out.push({ id: "vram", kind: "target", target: 8, importance: 3, provenance: prov("ai-ml", "AI/ML VRAM headroom"), userMust: false });
-      out.push({ id: "gpu", kind: "target", target: "dedicated", importance: 3, provenance: prov("ai-ml", "AI/ML GPU target (hard only via Must)"), userMust: false });
       out.push({ id: "ram", kind: "target", target: 16, importance: 2, provenance: prov("ai-ml", "AI/ML memory target"), userMust: false });
     }
     if (w.id === "video-photo") {
       out.push({ id: "storage", kind: "target", target: 512, importance: 2, provenance: prov("video-photo", "Creator storage target"), userMust: false });
-      out.push({ id: "color-prefer", kind: "target", targetClass: "A", target: true, importance: 2, provenance: prov("video-photo", "Color-accuracy target"), userMust: false });
     }
     if (w.id === "cad-3d") {
       out.push({ id: "vram", kind: "target", target: 6, importance: 2, provenance: prov("cad-3d", "CAD viewport VRAM target"), userMust: false });
-      out.push({ id: "displaySize", kind: "target", target: 15, importance: 2, provenance: prov("cad-3d", "CAD display-size target"), userMust: false });
     }
     if (w.id === "study-office") {
       out.push({ id: "battery", kind: "target", target: 10, importance: 2, provenance: prov("study-office", "All-day battery target"), userMust: false });
     }
   }
-  void has;
   return out;
 }
 

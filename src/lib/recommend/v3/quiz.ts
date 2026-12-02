@@ -32,8 +32,8 @@ export interface QuickAnswers {
 
 /** Conditional matrix: which Advanced sections apply per workload. */
 export const ADVANCED_MATRIX: Record<WorkloadId, string[]> = {
-  dev: ["cpu", "ram", "storage", "thermals", "ports", "upgrade"],
-  gaming: ["gpu", "vram", "refresh", "resolution", "thermals"],
+  dev: ["cpu", "ram", "storage", "ports", "upgrade"],
+  gaming: ["gpu", "vram", "refresh"],
   "ai-ml": ["gpu", "vram", "ram", "storage"],
   "video-photo": ["display", "ram", "storage", "ports"],
   "cad-3d": ["gpu", "vram", "display-size", "ram", "ports"],

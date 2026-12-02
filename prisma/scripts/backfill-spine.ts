@@ -471,7 +471,9 @@ export interface BackfillResult {
 }
 
 function laptopSpecCreate(spec: LaptopSpecInput) {
+  // productId is dropped: the spec row is linked through the laptop/spine relations.
   const { ports, wires, security, productId: _pid, ...rest } = spec
+  void _pid
   return {
     ...rest,
     cpuProductId: spec.cpuProductId ?? null,
@@ -520,7 +522,8 @@ export async function runBackfill(opts: {
   const { PrismaClient } = await import("../../src/generated/prisma/client")
   const { PrismaPg } = await import("@prisma/adapter-pg")
   const pg = (await import("pg")).default
-  const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL! })
+  const { normalizeDatabaseUrl } = await import("../../src/lib/database-url")
+  const pool = new pg.Pool({ connectionString: normalizeDatabaseUrl(process.env.DATABASE_URL) })
   const prisma = new PrismaClient({ adapter: new PrismaPg(pool) })
 
   try {

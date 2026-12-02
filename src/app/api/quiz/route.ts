@@ -3,6 +3,7 @@ import { withLogging } from "@/lib/logger"
 import { getClientIP, checkRateLimit } from "@/lib/rate-limit"
 import { normalizeRegion } from "@/lib/regions"
 import { getActiveCatalog, toScorable } from "@/lib/catalog-cache"
+import { attachResultImages } from "@/lib/results-presentation"
 import { CanonicalProfileSchema } from "@/lib/recommend/v3/validate"
 import { runV3 } from "@/lib/recommend/v3/engine"
 import type { ScorableLaptop } from "@/lib/types"
@@ -56,5 +57,14 @@ export const POST = withLogging(async (request) => {
 
     const dto = runV3(scorable, { ...profile, region })
 
-    return NextResponse.json({ ...dto, total: dto.items.length })
+    // Presentation-only enrichment AFTER scoring: each item gets the validated
+    // imageUrl stored for its laptop row. Ranking, scores and item order stay
+    // byte-identical; unknown ids / invalid URLs fall back to null.
+    const images = Object.fromEntries(rawCatalog.map(l => [l.id, l.imageUrl]))
+
+    return NextResponse.json({
+      ...dto,
+      items: attachResultImages(dto.items, images),
+      total: dto.items.length,
+    })
 })

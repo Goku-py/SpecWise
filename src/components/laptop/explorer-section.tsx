@@ -11,7 +11,7 @@ const ExplodedLaptop = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="h-64 rounded border border-border bg-card animate-pulse" />
+      <div className="h-64 rounded-2xl bg-card animate-pulse ring-1 ring-border/60" />
     ),
   }
 )

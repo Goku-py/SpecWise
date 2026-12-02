@@ -1,15 +1,16 @@
 import { PrismaClient } from "../generated/prisma/client"
 import { PrismaPg } from "@prisma/adapter-pg"
 import pg from "pg"
+import { normalizeDatabaseUrl } from "./database-url"
 
 const globalForPrisma = globalThis as unknown as { prisma: PrismaClient }
 
 function getPoolConfig(): pg.PoolConfig {
   return {
-    connectionString: process.env.DATABASE_URL,
-    max: Number(process.env.POSTGRES_POOL_MAX ?? 15),
+    connectionString: normalizeDatabaseUrl(process.env.DATABASE_URL),
+    max: Number(process.env.POSTGRES_POOL_MAX ?? 5),
     idleTimeoutMillis: Number(process.env.POSTGRES_POOL_IDLE_TIMEOUT_MS ?? 120000),
-    connectionTimeoutMillis: Number(process.env.POSTGRES_POOL_CONNECTION_TIMEOUT_MS ?? 15000),
+    connectionTimeoutMillis: Number(process.env.POSTGRES_POOL_CONNECTION_TIMEOUT_MS ?? 5000),
   }
 }
 

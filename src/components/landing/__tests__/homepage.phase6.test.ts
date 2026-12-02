@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest"
+import { readFileSync } from "node:fs"
+import { fileURLToPath } from "node:url"
+import { dirname, join } from "node:path"
 import { buildWorkloadPrefillPath } from "@/components/landing/lib/prefill"
-import { WORKLOAD_IDS } from "@/components/landing/data/illustrative-picks"
+import { WORKLOAD_IDS } from "@/lib/workloads"
 import { parseV3ShareParams } from "@/lib/share"
 import {
-  SAMPLE_PROOF_BADGE,
-  SAMPLE_PROOF_FIXTURE,
-  SAMPLE_PROOF_LABEL,
-  SAMPLE_PROOF_SCORE,
-} from "@/components/landing/sample-proof"
+  FINAL_FORMULA,
+  RESULT_ANATOMY_NOTE,
+  RESULT_DIMENSIONS,
+  RESULT_WEIGHTS,
+} from "@/components/landing/result-anatomy"
 import { honestLimitsCopy } from "@/components/landing/trust"
 
 describe("workload prefill paths", () => {
@@ -24,19 +27,46 @@ describe("workload prefill paths", () => {
   }
 })
 
-describe("sample-proof fixture", () => {
-  it("stays a labeled demonstration with fixed values", () => {
-    expect(SAMPLE_PROOF_SCORE).toBe(92)
-    expect(SAMPLE_PROOF_LABEL).toBe("Closest match")
-    expect(SAMPLE_PROOF_LABEL).not.toMatch(/best|perfect/i)
-    expect(SAMPLE_PROOF_BADGE).toMatch(/demonstration/i)
-    expect(SAMPLE_PROOF_BADGE).toMatch(/not live data/i)
-    expect(SAMPLE_PROOF_FIXTURE.score).toBe(92)
-    expect(SAMPLE_PROOF_FIXTURE.bars.map((b) => b.label)).toEqual([
-      "Workload fit",
-      "Requirements fit",
-      "Value",
-    ])
+describe("result anatomy panel", () => {
+  it("declares the locked weights W/C/V = 0.65 / 0.20 / 0.15", () => {
+    expect(RESULT_WEIGHTS).toEqual({ W: 0.65, C: 0.2, V: 0.15 })
+    const sum = Object.values(RESULT_WEIGHTS).reduce((s, w) => s + w, 0)
+    expect(sum).toBeCloseTo(1, 10)
+  })
+
+  it("explains each dimension without carrying a score value", () => {
+    expect(RESULT_DIMENSIONS.map((d) => d.key)).toEqual(["W", "C", "V"])
+    for (const dimension of RESULT_DIMENSIONS) {
+      expect(Object.keys(dimension).sort()).toEqual(["blurb", "key", "name", "weight"])
+      expect(dimension.weight).toBe(RESULT_WEIGHTS[dimension.key])
+      expect(dimension.name.length).toBeGreaterThan(0)
+      expect(dimension.blurb.length).toBeGreaterThan(0)
+    }
+  })
+
+  it("states that results carry one strength and one trade-off", () => {
+    expect(RESULT_ANATOMY_NOTE).toMatch(/strength/i)
+    expect(RESULT_ANATOMY_NOTE).toMatch(/trade-off/i)
+    expect(FINAL_FORMULA).toBe("Final = 0.65 W + 0.20 C + 0.15 V")
+  })
+
+  it("ships no fabricated sample score", () => {
+    const here = dirname(fileURLToPath(import.meta.url))
+    const src = readFileSync(join(here, "..", "result-anatomy.tsx"), "utf-8")
+    expect(src).not.toMatch(/\b92\b/)
+    expect(src).not.toMatch(/SAMPLE_PROOF/)
+  })
+})
+
+describe("hero workload picker", () => {
+  it("links all six workloads to their prefilled quiz and keeps one H1", () => {
+    const here = dirname(fileURLToPath(import.meta.url))
+    const src = readFileSync(join(here, "..", "hero.tsx"), "utf-8")
+    expect((src.match(/<h1/g) ?? []).length).toBe(1)
+    expect(src).toContain("WORKLOAD_IDS.map")
+    expect(src).toContain("buildWorkloadPrefillPath")
+    expect(src).toContain('href="/laptops"')
+    expect(WORKLOAD_IDS).toHaveLength(6)
   })
 })
 

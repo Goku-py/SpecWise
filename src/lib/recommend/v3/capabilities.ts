@@ -146,6 +146,7 @@ export function buildCap(material: string | null): Capability {
  * Kept as a function so a future source can plug in without changing the scorer.
  */
 export function thermalsModifier(_laptop: unknown): { adjust: number; unknown: boolean } {
+  void _laptop;
   return { adjust: 0, unknown: true };
 }
 

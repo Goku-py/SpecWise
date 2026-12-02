@@ -111,28 +111,3 @@ describe("WORKLOAD_HIGHLIGHTS part coverage", () => {
     }
   });
 });
-
-describe("catalog locked labels", () => {
-  it("catalog-proof.tsx keeps the badge copy", () => {
-    const src = readFileSync(join(landingDir, "catalog-proof.tsx"), "utf-8");
-    expect(src).toContain("Example machines");
-    expect(src).toContain("Illustrative preview");
-  });
-
-  it("machine card keeps illustrative copy", () => {
-    const src = readFileSync(join(landingDir, "illustrative-machine-card.tsx"), "utf-8");
-    expect(src).toContain("Illustrative pick");
-    expect(src).toContain("your quiz result will differ");
-    expect(src).toContain("Check my match");
-  });
-});
-
-describe("workload-experience explicit preview controls", () => {
-  it("contains aria-pressed preview buttons and prefill links", () => {
-    const src = readFileSync(join(landingDir, "workload-experience.tsx"), "utf-8");
-    expect(src).toContain("aria-pressed");
-    expect(src).toContain("Preview ");
-    expect(src).toContain("Start match");
-    expect(src).toContain("buildWorkloadPrefillPath");
-  });
-});

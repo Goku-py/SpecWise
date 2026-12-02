@@ -2,51 +2,59 @@
 
 import { useState } from "react"
 import Image from "next/image"
-import { Monitor } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { productImageAlt, resolveProductImage } from "@/lib/product-image"
+import { illustrativePhotoFor } from "@/lib/illustrative-images"
 
 /**
- * Deliberate SpecWise "Image unavailable" frame (Phase 8): neutral Monitor
- * idiom + product name + short honest caption, same aspect box as the real
- * image (no collapse, no CLS), readable in Light/Dark/System via theme
- * tokens. Dashed border marks it as a placeholder slot, not a broken image.
- * The icon + visible text are decorative/duplicative (aria-hidden); the frame
- * itself carries role="img" + label so assistive tech hears "unavailable"
- * once instead of silence or double announcement.
+ * Deliberate SpecWise stand-in (Phase 1 v4, updated): when a row has no verified
+ * product photo, show a licensed, clearly-labelled illustrative photograph
+ * instead of an empty box. It is NOT the exact model; the badge and the
+ * accessible label both say so. Deterministic per laptop name, so the same
+ * device always gets the same stand-in.
  */
 export function ProductImageFallback({
   alt,
   width,
   height,
   className,
+  priority,
 }: {
   alt: string
   width: number
   height: number
   className?: string
+  priority?: boolean
 }) {
-  // Compact tiles (e.g. option-card thumbs) get the icon only — the
-  // role="img" label still announces "unavailable" to assistive tech.
-  const compact = width < 120 || height < 80
+  const compact = width < 140 || height < 120
+  const photo = illustrativePhotoFor(alt)
   return (
     <div
       role="img"
-      aria-label={`Image unavailable for ${alt}`}
+      aria-label={`Illustrative photo for ${alt} — not the exact model`}
       style={{ aspectRatio: `${width} / ${height}`, width: `min(100%, ${width}px)` }}
       className={cn(
-        "flex shrink-0 flex-col items-center justify-center gap-1.5 overflow-hidden rounded-lg border border-dashed border-border bg-card text-center text-muted",
-        compact ? "p-1" : "p-2",
+        "relative flex shrink-0 items-center justify-center overflow-hidden rounded-sm bg-secondary-soft",
         className
       )}
     >
-      <Monitor aria-hidden className={compact ? "h-5 w-5 shrink-0" : "h-6 w-6 shrink-0"} />
-      {!compact && (
-        <span aria-hidden="true" className="flex max-w-full flex-col items-center gap-0.5 px-2">
-          <span className="line-clamp-1 max-w-full text-[11px] font-semibold text-foreground">{alt}</span>
-          <span className="line-clamp-2 font-mono text-[10px] leading-tight">Image unavailable</span>
-        </span>
-      )}
+      <Image
+        src={photo}
+        alt=""
+        aria-hidden
+        fill
+        priority={priority}
+        sizes={compact ? "120px" : `${width}px`}
+        className="object-cover"
+      />
+      <span
+        className={cn(
+          "absolute bottom-1.5 left-1.5 border border-border bg-background/90 px-1.5 py-0.5 font-mono uppercase tracking-[0.08em] text-muted",
+          compact ? "text-[7px]" : "text-[9px]"
+        )}
+      >
+        Illustrative
+      </span>
     </div>
   )
 }
@@ -79,7 +87,7 @@ export function ProductImage({
   // non-Unsplash/malformed rows degrade here instead of crashing next/image.
   const resolved = error ? { kind: "fallback" as const } : resolveProductImage(src)
   if (resolved.kind === "fallback") {
-    return <ProductImageFallback alt={alt} width={width} height={height} className={className} />
+    return <ProductImageFallback alt={alt} width={width} height={height} className={className} priority={priority} />
   }
 
   return (

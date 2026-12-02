@@ -99,7 +99,67 @@ const laptops: LaptopEntry[] = [
   lap({ brand: "Microsoft", model: "Surface Pro 11", variant: null, price: 1099, os: "Windows", cpuBrand: "Qualcomm", cpuFamily: "Snapdragon X Plus X1P-64-100", cpuCores: 10, gpuType: "integrated", gpuModel: "Qualcomm Adreno", ramAmount: 16, ramType: "LPDDR5X", ramUpgradeable: false, storageAmount: 256, storageType: "SSD", storageExpandable: false, displaySize: 13, displayResolution: "2880x1920", displayRefreshRate: 120, displayPanelType: "IPS", displayBrightness: 600, batteryLife: 14, weight: 0.9, buildMaterial: "Aluminum", webcamQuality: "1080p", ports: ["usb-a","usb-c","thunderbolt","headphone"], wireless: "WiFi 7", securityFeatures: ["face"], keyboardBacklit: false, isTouchscreen: true, isPopular: false, reviewScore: 4.3, notes: "Versatile 2-in-1 tablet/laptop" }),
 ]
 
+// Expand each curated model into a few explicit memory/storage configurations.
+// This is seed catalog data: the base models are curated, the extra rows are
+// configuration variants (same chassis/CPU/GPU), not newly researched SKUs.
+function storageLabel(gb: number): string {
+  return gb >= 1024 ? `${gb / 1024}TB` : `${gb}GB`
+}
+
+const RAM_STEPS = [8, 16, 24, 32, 36, 48, 64, 96, 128] as const
+
+function maxRamFor(laptop: LaptopEntry): number {
+  if (laptop.brand === "Apple") {
+    if (laptop.model.includes("Air")) return laptop.cpuFamily === "M3" ? 24 : 32
+    return 64
+  }
+  const gaming = ["Legion", "ROG", "Predator", "Nitro", "Katana", "Victus", "OMEN", "Blade", "TUF", "Strix", "Stealth"].some(name => laptop.model.includes(name))
+  return gaming ? 64 : 32
+}
+
+function expandConfigurations(base: LaptopEntry[]): LaptopEntry[] {
+  const out: LaptopEntry[] = []
+  const seen = new Set<string>()
+  const add = (entry: LaptopEntry) => {
+    const key = `${entry.brand}|${entry.model}|${entry.variant ?? ""}`
+    if (seen.has(key)) return
+    seen.add(key)
+    out.push(entry)
+  }
+
+  for (const laptop of base) {
+    add(laptop)
+    const maxRam = maxRamFor(laptop)
+    const ramUpgrades = RAM_STEPS.filter(ram => ram > laptop.ramAmount && ram <= maxRam).slice(0, 2)
+    const storageUp = laptop.storageAmount < 2048 ? Math.min(laptop.storageAmount * 2, 2048) : null
+
+    const configs: Array<{ ram: number; storage: number }> = []
+    if (ramUpgrades[0]) configs.push({ ram: ramUpgrades[0], storage: laptop.storageAmount })
+    if (storageUp) configs.push({ ram: laptop.ramAmount, storage: storageUp })
+    if (ramUpgrades[0] && storageUp) configs.push({ ram: ramUpgrades[0], storage: storageUp })
+    if (configs.length < 3 && ramUpgrades[1]) configs.push({ ram: ramUpgrades[1], storage: laptop.storageAmount })
+
+    for (const config of configs) {
+      const variantParts = [
+        laptop.variant,
+        `${config.ram}GB/${storageLabel(config.storage)}`,
+      ].filter(Boolean)
+      add({
+        ...laptop,
+        variant: variantParts.join(" · "),
+        ramAmount: config.ram,
+        storageAmount: config.storage,
+        price: laptop.price + Math.round((config.ram - laptop.ramAmount) / 16) * 100 + Math.round((config.storage - laptop.storageAmount) / 512) * 100,
+        isPopular: false,
+      })
+    }
+  }
+  return out
+}
+
+const expanded = expandConfigurations(laptops)
+
 // Write output
 const outPath = path.join(__dirname, "..", "data", "laptops.json")
-fs.writeFileSync(outPath, JSON.stringify(laptops, null, 2))
-console.log(`Generated ${laptops.length} laptop entries → data/laptops.json`)
+fs.writeFileSync(outPath, JSON.stringify(expanded, null, 2))
+console.log(`Generated ${expanded.length} laptop entries (${laptops.length} base models) → data/laptops.json`)

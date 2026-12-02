@@ -172,6 +172,10 @@ jobs:
         run: npx prisma migrate deploy
       - name: Seed catalog
         run: npx tsx prisma/seed.ts
-      # next build needs real rows: generateStaticParams + ISR queries the DB
+      # A deployed build must not advertise localhost in canonicals/sitemap/
+      # JSON-LD, so the build step gets a non-local origin. The seed step above
+      # still uses the job-level localhost value for its revalidate call.
       - name: Build
+        env:
+          NEXT_PUBLIC_APP_URL: https://ci.specwise.invalid
         run: npm run build

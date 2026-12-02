@@ -7,7 +7,8 @@ interface ScoreBarsProps {
 }
 
 function Bar({ label, value }: { label: string; value: number }) {
-  const clamped = Math.min(100, Math.max(0, value));
+  // Engine W/C/V are 0–1 ratios; the bar is drawn on a 0–100 scale.
+  const clamped = Math.round(Math.min(1, Math.max(0, value)) * 100);
   return (
     <div role="img" aria-label={`${label} ${clamped}`}>
       <div className="mb-1 flex items-baseline justify-between">
@@ -18,9 +19,9 @@ function Bar({ label, value }: { label: string; value: number }) {
           {clamped}
         </span>
       </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-card-hover">
+      <div className="h-1 overflow-hidden rounded-sm bg-card-hover">
         <div
-          className="h-full rounded-full bg-accent"
+          className="h-full rounded-sm bg-accent"
           style={{ width: `${clamped}%` }}
         />
       </div>

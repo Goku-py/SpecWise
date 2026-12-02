@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "test:unit": "cross-env SKIP_API_WARMUP=1 vitest run src/lib/__tests__ tests/scoring",
+    "test:unit": "cross-env SKIP_API_WARMUP=1 vitest run --exclude \"tests/api/**\" --exclude \"tests/e2e/**\"",
     "test:api": "vitest run tests/api --no-file-parallelism",
     "test:e2e": "playwright test",
     "postinstall": "prisma generate",
@@ -20,6 +20,7 @@
     "db:backfill-spine": "npx tsx prisma/scripts/backfill-spine.ts",
     "db:backfill-spine:dry": "npx tsx prisma/scripts/backfill-spine.ts --dry-run",
     "db:fetch-images": "npx tsx scripts/fetch-images.ts",
+    "db:import": "npx tsx scripts/import-catalog.ts",
     "db:setup": "npm run db:generate-laptops && prisma migrate dev && npx tsx prisma/seed.ts"
   },
   "engines": {
@@ -38,7 +39,6 @@
     "prisma": "^7.8.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",
-    "resend": "^6.17.2",
     "tailwind-merge": "^3.6.0",
     "three": "^0.185.1",
     "zod": "^4.4.3",

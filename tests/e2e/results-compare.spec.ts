@@ -8,30 +8,25 @@ import { collectConsoleErrors, shouldHaveNoConsoleErrors, seedV3Results } from "
  */
 
 test.describe("results page", () => {
-  test("renders the top match and more options from seeded v3 DTO", async ({ page }) => {
+  test("renders the top match and runners-up from seeded v3 DTO", async ({ page }) => {
     const errors = collectConsoleErrors(page)
     seedV3Results(page, 3)
 
     await page.goto("/results")
-    await expect(page.getByRole("heading", { level: 1, name: "Your best match" })).toBeVisible()
-    await expect(page.getByText("Best match")).toBeVisible()
-    await expect(page.getByText("More options")).toBeVisible()
-    await expect(page.getByTestId("top-specs")).toBeVisible()
-    await expect(page.getByTestId("item-specs")).toHaveCount(2)
+    await expect(page.getByRole("heading", { level: 1, name: "The short list." })).toBeVisible()
+    await expect(page.getByText("Best match · #1 of 3")).toBeVisible()
+    await expect(page.getByText("Runners-up")).toBeVisible()
 
     shouldHaveNoConsoleErrors(errors)
   })
 
-  test("with no stored results it routes back to the quiz", async ({ page }) => {
+  test("with no stored results it explains the state and links to the match", async ({ page }) => {
     const errors = collectConsoleErrors(page)
     await page.goto("/results")
-    await page.waitForURL("**/quiz")
-    // /quiz renders the v3 Quick quiz directly — Q1 (Workload) is shown
-    // immediately; there is no gate/mode picker.
     await expect(
-      page.getByRole("heading", { level: 2, name: "What will you mainly use this laptop for?" })
+      page.getByRole("heading", { level: 2, name: "Nothing to match yet" })
     ).toBeVisible()
-    await expect(page.getByRole("navigation", { name: "Quiz progress" })).toContainText("Workload")
+    await expect(page.getByRole("link", { name: "Start the match" })).toBeVisible()
     shouldHaveNoConsoleErrors(errors)
   })
 })
@@ -41,9 +36,9 @@ test.describe("compare page", () => {
     const errors = collectConsoleErrors(page)
     await page.goto("/compare")
     await expect(page.getByRole("heading", { level: 1, name: "Compare laptops" })).toBeVisible()
-    await expect(page.getByRole("heading", { level: 2, name: "No laptops selected" })).toBeVisible()
-    await expect(page.getByRole("link", { name: "Take the quiz" })).toBeVisible()
-    await expect(page.getByRole("link", { name: "Browse laptops" }).first()).toBeVisible()
+    await expect(page.getByRole("heading", { level: 2, name: "Nothing on the bench yet" })).toBeVisible()
+    await expect(page.getByRole("link", { name: "Start the match" })).toBeVisible()
+    await expect(page.getByRole("link", { name: "Browse the catalog" }).first()).toBeVisible()
     shouldHaveNoConsoleErrors(errors)
   })
 

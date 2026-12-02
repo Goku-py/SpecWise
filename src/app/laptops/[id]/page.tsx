@@ -2,19 +2,11 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { cookies } from "next/headers"
 import { notFound, permanentRedirect } from "next/navigation"
-import {
-  ArrowLeft,
-  Cpu,
-  Monitor,
-  MemoryStick,
-  Weight,
-  Battery,
-  Usb,
-  Star,
-} from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { buildAffiliateUrl } from "@/lib/affiliate"
 import { stringifyJsonLd } from "@/lib/jsonld"
+import { breadcrumbList } from "@/lib/structured-data"
+import { siteUrl } from "@/lib/site-url"
 import { DetailGallery } from "@/components/ui/detail-gallery"
 import { isAllowedProductImageUrl } from "@/lib/product-image"
 import {
@@ -22,7 +14,7 @@ import {
   DetailPricingTable,
   type DetailPriceRow,
 } from "@/components/product/detail-pricing"
-import { getActiveCatalog, getLaptopById, getLaptopBySlug } from "@/lib/catalog-cache"
+import { getLaptopById, getLaptopBySlug } from "@/lib/catalog-cache"
 import { canonicalComparisonPath } from "@/lib/compare-pairs"
 import { compareHref } from "@/lib/compare-select"
 import { normalizeRegion } from "@/lib/regions"
@@ -30,9 +22,10 @@ import { REGION_COOKIE } from "@/proxy"
 import { ExplorerWrapper } from "@/components/laptop/explorer-wrapper"
 import { DetailMatchStrip } from "@/components/compare/detail-match-strip"
 import { buttonVariants } from "@/components/ui/button"
+import { cleanModelName, friendlyConfiguration, friendlyUseCase } from "@/lib/laptop-display"
 import type { LaptopDetail, PriceEntry } from "@/lib/types"
 
-const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"
+const BASE_URL = siteUrl()
 
 export const dynamicParams = true
 
@@ -40,13 +33,6 @@ export const dynamicParams = true
 // filters by the region cookie client-side. Making this dynamic ensures
 // fresh server-rendered metadata and JSON-LD on every request.
 export const dynamic = "force-dynamic"
-
-export async function generateStaticParams() {
-  const catalog = await getActiveCatalog("US")
-  // Phase 2a: slugs are the URL identity. Fall back to the (encoded) legacy id
-  // only for rows whose slug hasn't been backfilled yet.
-  return catalog.map(l => ({ id: l.slug ?? l.id }))
-}
 
 // Phase 2a: a URL segment may be a slug OR a legacy id (contains spaces, possibly
 // %20-encoded). Next.js passes the raw (still percent-encoded) segment, so decode
@@ -102,11 +88,11 @@ export async function generateMetadata({
   if (matchedLegacyId && laptop.slug) permanentRedirect(`/laptops/${laptop.slug}`)
 
   const title = `${laptop.brand} ${laptop.model}${laptop.variant ? ` (${laptop.variant})` : ""}`
-  const specs = specSummary(laptop)
 
   return {
     title: `${title} — SpecWise`,
-    description: `${title} specs: ${specs}. Compare prices across retailers and find the best deal.`,
+    description: `${title} specs, regional price estimate and a confidence-scored match.`,
+    alternates: { canonical: `/laptops/${laptop.slug ?? laptop.id}` },
   }
 }
 
@@ -214,21 +200,20 @@ function pickRivals(
 
 function SpecRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 border-b border-border py-2.5 text-sm">
-      <span className="shrink-0 text-muted">{label}</span>
-      <span className="font-mono text-right text-xs font-medium text-foreground">{children}</span>
+    <div className="flex items-baseline justify-between gap-4 border-b border-border py-2.5 text-sm last:border-b-0">
+      <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.06em] text-muted">{label}</span>
+      <span className="text-right font-mono text-xs text-foreground">{children}</span>
     </div>
   )
 }
 
-function Section({ title, icon: Icon, children }: { title: string; icon: React.ComponentType<{ className?: string }>; children: React.ReactNode }) {
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="animate-fade-in rounded border border-border bg-card p-5 sm:p-6">
-      <div className="mb-4 flex items-center gap-2">
-        <Icon className="h-5 w-5 text-accent" />
-        <h2 className="font-mono text-xs font-semibold uppercase tracking-wider text-muted">{title}</h2>
-      </div>
-      <div className="space-y-0">{children}</div>
+    <div className="border border-border bg-card px-5 py-4">
+      <h2 className="mb-3 border-b border-border pb-2 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+        {title}
+      </h2>
+      <div>{children}</div>
     </div>
   )
 }
@@ -315,6 +300,10 @@ export default async function LaptopDetailPage({
       }))
     : []
 
+  const displayName = cleanModelName(laptop.model)
+  const useCase = friendlyUseCase(laptop)
+  const configuration = friendlyConfiguration(laptop)
+
   // Key evidence — factual catalog values for the decision hierarchy (never
   // scored claims). Unknown specs stay "Not listed".
   const keyEvidence: Array<[string, string]> = [
@@ -332,93 +321,132 @@ export default async function LaptopDetailPage({
     ],
   ]
 
+  const breadcrumbJsonLd = breadcrumbList([
+    { name: "Home", url: BASE_URL },
+    { name: "Laptops", url: new URL("/laptops", BASE_URL).toString() },
+    {
+      name: `${laptop.brand} ${laptop.model}`,
+      url: new URL(`/laptops/${laptop.slug ?? encodeURIComponent(laptop.id)}`, BASE_URL).toString(),
+    },
+  ])
+
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
+    <div className="mx-auto max-w-[88rem] px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: stringifyJsonLd(buildProductJsonLd(laptop, region)) }}
       />
-      {/* Back link */}
-      <Link
-        href="/laptops"
-        className="mb-6 inline-flex items-center gap-1.5 text-sm text-muted transition hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" /> Back to browse
-      </Link>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: stringifyJsonLd(breadcrumbJsonLd) }}
+      />
 
-      {/* Hero */}
-      <div className="mb-8">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-foreground sm:text-3xl">
-              {laptop.brand} {laptop.model}
-              {laptop.variant && <span className="text-muted"> ({laptop.variant})</span>}
+      <nav aria-label="Breadcrumb" className="mb-6 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+        <Link href="/" className="transition-colors hover:text-foreground">
+          Home
+        </Link>
+        <span className="mx-2 text-text-tertiary">/</span>
+        <Link href="/laptops" className="transition-colors hover:text-foreground">
+          Catalog
+        </Link>
+        <span className="mx-2 text-text-tertiary">/</span>
+        <span className="text-foreground">{laptop.model}</span>
+      </nav>
+
+      {/* Dossier header */}
+      <header className="mb-8 border-b border-border pb-8">
+        <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
+          <div className="lg:col-span-8">
+            <p className="kicker mb-3">
+              Laptop details · {laptop.brand}
+            </p>
+            <h1 className="text-heading text-foreground">
+              {displayName}
             </h1>
-            <p className="mt-1 text-sm text-muted">{laptop.os}</p>
+            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
+              {useCase}
+              {configuration ? ` · ${configuration}` : ""}
+            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <span className="border border-border px-2 py-1 font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
+                {laptop.os}
+              </span>
+              {laptop.isPopular && (
+                <span className="border border-accent/40 px-2 py-1 font-mono text-[10px] uppercase tracking-[0.1em] text-accent">
+                  Popular
+                </span>
+              )}
+              {laptop.reviewScore != null && (
+                <span className="border border-border px-2 py-1 font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
+                  Review {laptop.reviewScore.toFixed(1)}
+                </span>
+              )}
+              {laptop.isRefurbished && (
+                <span className="border border-accent-warning/40 px-2 py-1 font-mono text-[10px] uppercase tracking-[0.1em] text-accent-warning">
+                  Refurbished
+                </span>
+              )}
+            </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            {laptop.isPopular && (
-              <span className="rounded bg-accent-soft px-3 py-1 text-xs font-medium text-accent">
-                Popular
-              </span>
-            )}
-            {laptop.reviewScore != null && (
-              <span className="flex items-center gap-1 rounded bg-card-hover px-3 py-1 text-xs font-medium text-foreground">
-                <Star className="h-3.5 w-3.5 text-yellow-500" />
-                {laptop.reviewScore.toFixed(1)}
-              </span>
-            )}
+          <div className="lg:col-span-4">
+            <DetailPriceLine rows={priceRows} />
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link href={compareHref([laptop.id])} className={buttonVariants({ variant: "outline" })}>
+                Compare this laptop
+              </Link>
+              <Link href="/quiz" className={buttonVariants({ variant: "ghost" })}>
+                Match my work
+              </Link>
+            </div>
           </div>
         </div>
-        {/* Price range — always the selected region's currency */}
-        <DetailPriceLine rows={priceRows} />
-        {laptop.isRefurbished && (
-          <p className="mt-1 text-xs text-amber-500">Refurbished model</p>
-        )}
-        {/* Actions — Compare enters /compare with only this laptop selected;
-            the label promises no partner; rivals are suggested there. */}
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Link
-            href={compareHref([laptop.id])}
-            className={buttonVariants({ variant: "outline" })}
-          >
-            Compare
-          </Link>
-        </div>
-      </div>
+      </header>
 
       {/* Stored match context — renders only when bound results match this laptop */}
       <DetailMatchStrip laptopId={laptop.id} />
 
-      {/* Key evidence — factual catalog values, never scored claims */}
-      <dl className="mb-8 grid gap-px overflow-hidden rounded border border-border bg-border sm:grid-cols-2">
-        {keyEvidence.map(([label, value]) => (
-          <div key={label} className="flex items-baseline justify-between gap-4 bg-card px-4 py-3">
-            <dt className="shrink-0 font-mono text-[10px] font-medium uppercase tracking-wider text-muted">
-              {label}
-            </dt>
-            <dd className="text-right font-mono text-xs text-foreground">{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="lg:col-span-8">
+          {/* Image — LCP element, so mark priority (never lazy) */}
+          <DetailGallery
+            images={laptop.imageUrl ? [{ src: laptop.imageUrl }] : []}
+            brand={laptop.brand}
+            model={laptop.model}
+            priority
+            sizes="(min-width: 1024px) 720px, 92vw"
+          />
+        </div>
 
-      {/* Image — LCP element, so mark priority (never lazy) */}
-      <DetailGallery
-        images={laptop.imageUrl ? [{ src: laptop.imageUrl }] : []}
-        brand={laptop.brand}
-        model={laptop.model}
-        priority
-      />
+        <aside className="space-y-6 lg:col-span-4">
+          {/* Key evidence — factual catalog values, never scored claims */}
+          <section aria-labelledby="at-a-glance">
+            <h2
+              id="at-a-glance"
+              className="mb-3 font-mono text-[10px] uppercase tracking-[0.16em] text-muted"
+            >
+              At a glance
+            </h2>
+            <dl className="grid gap-px border border-border bg-border">
+              {keyEvidence.map(([label, value]) => (
+                <div key={label} className="flex items-baseline justify-between gap-4 bg-card px-4 py-3">
+                  <dt className="shrink-0 font-mono text-[9px] uppercase tracking-[0.1em] text-muted">
+                    {label}
+                  </dt>
+                  <dd className="text-right font-mono text-xs text-foreground">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
 
-      {/* Hardware Explorer — lazy client island */}
-      <div className="mb-8">
-        <ExplorerWrapper laptop={laptop} />
+          {/* Hardware Explorer — opt-in client island */}
+          <ExplorerWrapper laptop={laptop} />
+        </aside>
       </div>
 
       {/* Spec sections grid */}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {/* Overview */}
-        <Section title="Overview" icon={Monitor}>
+        <Section title="Overview">
           <SpecRow label="Brand">{laptop.brand}</SpecRow>
           <SpecRow label="Model">{laptop.model}</SpecRow>
           <SpecRow label="OS">{laptop.os}</SpecRow>
@@ -426,7 +454,7 @@ export default async function LaptopDetailPage({
         </Section>
 
         {/* Processor */}
-        <Section title="Processor" icon={Cpu}>
+        <Section title="Processor">
           <SpecRow label="Brand">{laptop.cpuBrand}</SpecRow>
           <SpecRow label="Family">{laptop.cpuFamily}</SpecRow>
           {laptop.cpuGeneration && <SpecRow label="Generation">{laptop.cpuGeneration}</SpecRow>}
@@ -435,14 +463,14 @@ export default async function LaptopDetailPage({
         </Section>
 
         {/* Graphics */}
-        <Section title="Graphics" icon={Monitor}>
+        <Section title="Graphics">
           <SpecRow label="Type">{laptop.gpuType}</SpecRow>
           {laptop.gpuModel && <SpecRow label="Model">{laptop.gpuModel}</SpecRow>}
           {laptop.gpuVRAM != null && <SpecRow label="VRAM">{laptop.gpuVRAM} GB</SpecRow>}
         </Section>
 
         {/* Memory & Storage */}
-        <Section title="Memory & Storage" icon={MemoryStick}>
+        <Section title="Memory &amp; Storage">
           <SpecRow label="RAM">{laptop.ramAmount} GB{laptop.ramType ? ` ${laptop.ramType}` : ""}</SpecRow>
           <SpecRow label="Upgradeable">{laptop.ramUpgradeable ? "Yes" : "No"}</SpecRow>
           <SpecRow label="Storage">{laptop.storageAmount} GB {laptop.storageType}</SpecRow>
@@ -450,7 +478,7 @@ export default async function LaptopDetailPage({
         </Section>
 
         {/* Display */}
-        <Section title="Display" icon={Monitor}>
+        <Section title="Display">
           <SpecRow label="Size">{laptop.displaySize}{'"'}</SpecRow>
           {laptop.displayResolution && <SpecRow label="Resolution">{laptop.displayResolution}</SpecRow>}
           <SpecRow label="Refresh Rate">{laptop.displayRefreshRate} Hz</SpecRow>
@@ -461,7 +489,7 @@ export default async function LaptopDetailPage({
         </Section>
 
         {/* Ports & Connectivity */}
-        <Section title="Ports & Connectivity" icon={Usb}>
+        <Section title="Ports &amp; Connectivity">
           {laptop.ports.length > 0 && (
             <SpecRow label="Ports">{laptop.ports.join(", ")}</SpecRow>
           )}
@@ -469,7 +497,7 @@ export default async function LaptopDetailPage({
         </Section>
 
         {/* Physical */}
-        <Section title="Physical" icon={Weight}>
+        <Section title="Physical">
           {laptop.weight != null && <SpecRow label="Weight">{laptop.weight} kg</SpecRow>}
           {laptop.buildMaterial && <SpecRow label="Material">{laptop.buildMaterial}</SpecRow>}
           {laptop.webcamQuality && <SpecRow label="Webcam">{laptop.webcamQuality}</SpecRow>}
@@ -480,7 +508,7 @@ export default async function LaptopDetailPage({
         </Section>
 
         {/* Battery */}
-        <Section title="Battery" icon={Battery}>
+        <Section title="Battery">
           {laptop.batteryCapacity != null && <SpecRow label="Capacity">{laptop.batteryCapacity} Wh</SpecRow>}
           {laptop.batteryLife != null && <SpecRow label="Battery Life">{laptop.batteryLife} hours</SpecRow>}
         </Section>
@@ -490,25 +518,30 @@ export default async function LaptopDetailPage({
       <DetailPricingTable rows={priceRows} />
 
       {/* Internal linking into the programmatic comparison routes */}
-      {comparisonLinks.length > 0 && (
+        {comparisonLinks.length > 0 && (
         <section
           aria-labelledby="compare-similar-devices"
-          className="mt-8 animate-fade-in rounded border border-border bg-card p-5 sm:p-6"
+          className="mt-8 border border-border bg-card"
         >
-          <h2 id="compare-similar-devices" className="mb-1 text-base font-semibold text-foreground">
-            Compare with similar devices
-          </h2>
-          <p className="mb-4 text-xs text-muted">
-            Side-by-side specs, battery, and regional prices.
-          </p>
-          <ul className="space-y-2">
+          <div className="flex items-baseline justify-between gap-3 border-b border-border px-5 py-3">
+            <h2
+              id="compare-similar-devices"
+              className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted"
+            >
+              Compare with similar devices
+            </h2>
+            <span className="font-mono text-[10px] text-text-tertiary">Head to head</span>
+          </div>
+          <ul className="divide-y divide-border">
             {comparisonLinks.map(r => (
               <li key={r.id}>
                 <Link
                   href={r.href}
-                  className="text-sm text-accent transition hover:underline"
+                  className="flex min-h-11 items-center gap-3 px-5 py-3 text-sm text-foreground transition-colors hover:bg-card-hover hover:text-accent"
                 >
-                  {laptop.brand} {laptop.model} vs {r.label}
+                  <span className="font-mono text-[10px] text-text-tertiary">vs</span>
+                  {r.label}
+                  <span className="ml-auto font-mono text-xs text-text-tertiary">↗</span>
                 </Link>
               </li>
             ))}

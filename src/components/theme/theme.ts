@@ -33,16 +33,16 @@ export function resolveEffectiveTheme(stored: ThemeChoice, systemDark: boolean):
   return systemDark ? "dark" : "light"
 }
 
-/** Attribute value applied to <html data-theme="…">. Dark is the default (no attribute). */
+/** Attribute value applied to <html data-theme="…">. Light is the default (no attribute). */
 export function themeAttribute(effective: EffectiveTheme): string | null {
-  return effective === "light" ? "light" : null
+  return effective === "dark" ? "dark" : null
 }
 
 /**
  * No-flash inline script (stringified into layout). Mirrors parse + resolve
- * above with zero imports: reads localStorage, falls back to matchMedia,
+ * above with zero imports: reads localStorage, falls back to matchMedia, and
  * sets documentElement.dataset.theme pre-paint. Wrapped in try/catch so
- * private-mode / disabled storage never breaks the page — default (dark)
+ * private-mode / disabled storage never breaks the page — the default (light)
  * posture is the sane fallback.
  */
-export const NO_FLASH_SCRIPT = `(function(){try{var k=${JSON.stringify(THEME_STORAGE_KEY)};var s=null;try{s=window.localStorage.getItem(k)}catch(e){}var c=(s==="light"||s==="dark"||s==="system")?s:"system";var d=c;if(c==="system"){try{d=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}catch(e){d="dark"}}if(d==="light"){document.documentElement.setAttribute("data-theme","light")}else{document.documentElement.removeAttribute("data-theme")}}catch(e){}})();`
+export const NO_FLASH_SCRIPT = `(function(){try{var k=${JSON.stringify(THEME_STORAGE_KEY)};var s=null;try{s=window.localStorage.getItem(k)}catch(e){}var c=(s==="light"||s==="dark"||s==="system")?s:"system";var d=c;if(c==="system"){try{d=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}catch(e){d="light"}}if(d==="dark"){document.documentElement.setAttribute("data-theme","dark")}else{document.documentElement.removeAttribute("data-theme")}}catch(e){}})();`

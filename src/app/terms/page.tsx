@@ -1,15 +1,19 @@
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
-  title: "Terms of Use — SpecWise",
+  title: "Terms of Use - SpecWise",
   description: "The terms under which SpecWise provides laptop recommendations.",
+  alternates: { canonical: "/terms" },
 }
 
 export default function TermsPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-16 sm:py-20">
-      <h1 className="text-3xl font-bold tracking-tight text-foreground">Terms of Use</h1>
-      <p className="mt-2 text-sm text-muted">Last updated: August 2026</p>
+    <article className="prose-manual mx-auto max-w-3xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+      <p className="kicker mb-4">Terms / Plain English</p>
+      <h1 className="text-foreground">Terms of Use</h1>
+      <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+        Last updated: August 2026
+      </p>
 
       <section className="mt-8">
         <h2 className="text-lg font-semibold text-foreground">Using the service</h2>
@@ -29,11 +33,13 @@ export default function TermsPage() {
           confirm with the retailer before purchase.
         </p>
         <p className="mt-3 text-sm leading-relaxed text-muted">
-          Some links are affiliate links and may earn us a commission, as disclosed in our{" "}
+          We do not currently use affiliate links. If we add them, they may earn us a
+          commission at no extra cost to you; any such links will be disclosed here and in
+          our{" "}
           <a href="/privacy" className="text-accent underline-offset-2 hover:underline">
             Privacy Policy
-          </a>{" "}
-          and on the site footer.
+          </a>
+          , and will never affect rankings.
         </p>
       </section>
 
@@ -56,6 +62,6 @@ export default function TermsPage() {
           .
         </p>
       </section>
-    </div>
+    </article>
   )
 }

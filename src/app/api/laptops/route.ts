@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma"
 import { verifyAdminApiKey } from "@/lib/admin-auth"
 import { getClientIP, checkRateLimit } from "@/lib/rate-limit"
 import { isSupportedRegion } from "@/lib/regions"
+import { clampPage, parsePageParam } from "@/lib/catalog-page"
 
 export const GET = withLogging(async (request) => {
     // Rate limit: 60 requests/minute/IP
@@ -34,31 +35,36 @@ export const GET = withLogging(async (request) => {
       return NextResponse.json({ error: "Unsupported region" }, { status: 400 })
     }
 
-    const page = Math.max(1, Number(searchParams.get("page") ?? "1"))
-    const pageSize = Math.min(100, Math.max(1, Number(searchParams.get("pageSize") ?? "20")))
+    const requestedPage = parsePageParam(searchParams.get("page") ?? undefined)
+    const rawPageSize = Number(searchParams.get("pageSize") ?? "20")
+    const pageSize = Number.isInteger(rawPageSize)
+      ? Math.min(100, Math.max(1, rawPageSize))
+      : 20
 
-    const [laptops, total] = await Promise.all([
-      prisma.laptop.findMany({
-        include: {
-          prices: {
-            where: { region },
-            select: {
-              region: true,
-              retailer: true,
-              currency: true,
-              price: true,
-              url: true,
-              affiliateUrl: true,
-            },
-            orderBy: { price: "asc" },
+    // Count first: a crafted ?page must never become a huge OFFSET.
+    const total = await prisma.laptop.count()
+    const page = clampPage(requestedPage, total, pageSize)
+
+    const laptops = await prisma.laptop.findMany({
+      include: {
+        prices: {
+          where: { region },
+          select: {
+            region: true,
+            retailer: true,
+            currency: true,
+            price: true,
+            url: true,
+            affiliateUrl: true,
           },
+          orderBy: { price: "asc" },
         },
-        orderBy: { createdAt: "desc" },
-        skip: (page - 1) * pageSize,
-        take: pageSize,
-      }),
-      prisma.laptop.count(),
-    ])
+      },
+      // id breaks createdAt ties for stable skip/take across pages.
+      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+    })
 
     const enriched = laptops.map(l => {
       const best = l.prices[0]

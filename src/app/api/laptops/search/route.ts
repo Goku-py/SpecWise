@@ -119,5 +119,8 @@ export const GET = withLogging(async (request) => {
   const order = rankedIds ? new Map(rankedIds.map((id, i) => [id, i])) : null
   if (order) enriched.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
 
-  return NextResponse.json({ laptops: enriched })
+  // Honest cap: the client must not report 20 as the total when more match.
+  const capped = Boolean(q && q.length >= 2 && enriched.length >= SEARCH_RESULT_LIMIT)
+
+  return NextResponse.json({ laptops: enriched, capped, limit: SEARCH_RESULT_LIMIT })
 })

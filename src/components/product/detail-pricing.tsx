@@ -3,7 +3,7 @@
 import { useMemo } from "react"
 import { ExternalLink } from "lucide-react"
 import { BuyButton } from "./buy-button"
-import { formatPrice, cn } from "@/lib/utils"
+import { formatPrice } from "@/lib/utils"
 import { useClientRegion } from "@/lib/region-store"
 import { getRegion } from "@/lib/regions"
 
@@ -39,7 +39,14 @@ export function DetailPriceLine({ rows }: { rows: DetailPriceRow[] }) {
     () => rows.filter(r => r.region === region.code),
     [rows, region.code]
   )
-  if (local.length === 0) return null
+  if (local.length === 0) {
+    return (
+      <p className="mt-4 flex flex-wrap items-baseline gap-2">
+        <span className="data-label">Regional price</span>
+        <span className="font-mono text-sm text-muted">Price unavailable — no regional data yet</span>
+      </p>
+    )
+  }
 
   const prices = local.map(r => r.price)
   const min = Math.min(...prices)
@@ -47,10 +54,13 @@ export function DetailPriceLine({ rows }: { rows: DetailPriceRow[] }) {
   const currency = local[0].currency
 
   return (
-    <p className="mt-3 text-lg font-semibold text-foreground">
-      {min === max
-        ? formatPrice(min, currency)
-        : `${formatPrice(min, currency)} – ${formatPrice(max, currency)}`}
+    <p className="mt-4 flex flex-wrap items-baseline gap-2">
+      <span className="data-label">Regional price</span>
+      <span className="font-mono text-xl font-medium text-foreground">
+        {min === max
+          ? formatPrice(min, currency)
+          : `${formatPrice(min, currency)} – ${formatPrice(max, currency)}`}
+      </span>
     </p>
   )
 }
@@ -62,47 +72,74 @@ export function DetailPricingTable({ rows }: { rows: DetailPriceRow[] }) {
     () => rows.filter(r => r.region === region.code),
     [rows, region.code]
   )
-  if (local.length === 0) return null
+  if (local.length === 0) {
+    return (
+      <section className="mt-8 border border-border bg-card">
+        <div className="border-b border-border px-5 py-3">
+          <h2 className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+            Pricing by retailer
+          </h2>
+        </div>
+        <p className="px-5 py-4 text-sm leading-relaxed text-muted">
+          No regional retailer prices yet. We never fill a missing price with an
+          estimate — this model stays visible for its specs.
+        </p>
+      </section>
+    )
+  }
 
   return (
-    <div className="mt-6 animate-fade-in rounded-xl border border-border bg-card p-5 sm:p-6">
-      <h2 className="mb-4 text-base font-semibold text-foreground">Pricing by Retailer</h2>
+    <section className="mt-8 border border-border bg-card">
+      <div className="flex items-baseline justify-between gap-3 border-b border-border px-5 py-3">
+        <h2 className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+          Pricing by retailer
+        </h2>
+        <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-text-tertiary">
+          {region.label}
+        </span>
+      </div>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-border text-left text-xs text-muted">
-              <th className="pb-2 pr-4 font-medium">Retailer</th>
-              <th className="pb-2 pr-4 font-medium">Price</th>
-              <th className="pb-2 pr-4 font-medium">Link</th>
+            <tr className="border-b border-border text-left">
+              <th className="px-5 py-2.5 font-mono text-[9px] font-medium uppercase tracking-[0.12em] text-muted">
+                Retailer
+              </th>
+              <th className="px-5 py-2.5 font-mono text-[9px] font-medium uppercase tracking-[0.12em] text-muted">
+                Price
+              </th>
+              <th className="px-5 py-2.5 font-mono text-[9px] font-medium uppercase tracking-[0.12em] text-muted">
+                Offer
+              </th>
             </tr>
           </thead>
           <tbody>
-            {local.map((p, i) => (
-              <tr
-                key={`${p.retailer}-${p.region}`}
-                className={cn("border-b border-border last:border-0", i % 2 === 0 && "bg-background/30")}
-              >
-                <td className="py-2.5 pr-4 font-medium text-foreground">{p.retailer}</td>
-                <td className="py-2.5 pr-4 font-semibold text-foreground">
+            {local.map((p) => (
+              <tr key={`${p.retailer}-${p.region}`} className="border-b border-border last:border-0">
+                <td className="px-5 py-3 font-medium text-foreground">{p.retailer}</td>
+                <td className="px-5 py-3 font-mono text-sm text-foreground">
                   {formatPrice(p.price, p.currency)}
                 </td>
-                <td className="py-2.5">
+                <td className="px-5 py-3">
                   <BuyButton
                     plain
                     href={p.href}
-                    className="inline-flex items-center gap-1 p-3.5 -m-3.5 text-accent transition hover:underline"
+                    className="inline-flex min-h-9 items-center gap-1 font-mono text-[10px] uppercase tracking-[0.1em] text-accent transition hover:text-accent-hover"
                     label={
                       <>
-                        Buy <ExternalLink className="h-3.5 w-3.5" />
+                        View <ExternalLink className="h-3 w-3" />
                       </>
                     }
                   />
+                  {!p.href && (
+                    <span className="font-mono text-[10px] uppercase text-muted">No link</span>
+                  )}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-    </div>
+    </section>
   )
 }

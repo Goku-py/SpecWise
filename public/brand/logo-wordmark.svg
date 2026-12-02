@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 40" fill="none">
+  <g transform="translate(0 4)" stroke="#FF5500" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter">
+    <path d="M9 4H4v24h5"/>
+    <path d="M23 4h5v24h-5"/>
+    <path d="M7.5 10.5 10.8 23 16 13.2 21.2 23 24.5 10.5"/>
+  </g>
+  <text
+    x="44"
+    y="27"
+    fill="#FF5500"
+    font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace"
+    font-size="20"
+    font-weight="700"
+    letter-spacing="2.4">SPECWISE</text>
+</svg>

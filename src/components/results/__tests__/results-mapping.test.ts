@@ -113,7 +113,7 @@ describe("visible-claim → DTO-field mapping", () => {
 
   it("price line derives from price + currency + priceStale fields", () => {
     const top = dto().items[0];
-    expect(formatPriceShort(top.price, top.currency)).toBe("1299 USD");
+    expect(formatPriceShort(top.price, top.currency)).toBe("$1,299");
     expect(top.priceStale).toBe(true);
     expect(formatPriceShort(null, top.currency)).toBeNull();
   });

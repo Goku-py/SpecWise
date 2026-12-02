@@ -3,7 +3,8 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
-import { Monitor, Menu, X } from "lucide-react"
+import { Menu, X } from "lucide-react"
+import { Wordmark } from "@/components/brand/logo"
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { RegionPicker } from "./region-picker"
@@ -13,12 +14,14 @@ import type { RegionConfig } from "@/lib/regions"
 interface NavItem {
   href: string
   label: string
+  index: string
 }
 
 const NAV_ITEMS: readonly NavItem[] = [
-  { href: "/quiz", label: "Recommend" },
-  { href: "/laptops", label: "Browse" },
-  { href: "/about", label: "About" },
+  { href: "/quiz", label: "Match", index: "01" },
+  { href: "/laptops", label: "Catalog", index: "02" },
+  { href: "/compare", label: "Compare", index: "03" },
+  { href: "/methodology", label: "Method", index: "04" },
 ]
 
 export function HeaderClient({ region }: { region: RegionConfig }) {
@@ -28,7 +31,6 @@ export function HeaderClient({ region }: { region: RegionConfig }) {
   const toggleRef = useRef<HTMLButtonElement>(null)
   const menuFirstLinkRef = useRef<HTMLAnchorElement>(null)
 
-  // Scroll compaction: reduce header height when scrolled past threshold
   useEffect(() => {
     function onScroll() {
       setCompact(window.scrollY > 8)
@@ -38,7 +40,6 @@ export function HeaderClient({ region }: { region: RegionConfig }) {
     return () => window.removeEventListener("scroll", onScroll)
   }, [])
 
-  // Close the menu on Escape from anywhere
   useEffect(() => {
     if (!menuOpen) return
     function onKeyDown(e: KeyboardEvent) {
@@ -48,7 +49,6 @@ export function HeaderClient({ region }: { region: RegionConfig }) {
     return () => document.removeEventListener("keydown", onKeyDown)
   }, [menuOpen])
 
-  // Focus management: focus first menu link on open, restore toggle on close
   useEffect(() => {
     if (!menuOpen) return
     const toggleEl = toggleRef.current
@@ -56,53 +56,59 @@ export function HeaderClient({ region }: { region: RegionConfig }) {
     return () => toggleEl?.focus()
   }, [menuOpen])
 
+  const isActive = (href: string) =>
+    href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`)
+
   return (
     <header
-      className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur-sm"
-      style={{
-        transition: "height 150ms cubic-bezier(0.2,0,0,1)",
-      }}
+      className={cn(
+        "sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur-md transition-[height] duration-150",
+        compact && "bg-background"
+      )}
     >
       <div
-        className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8"
+        className="mx-auto flex max-w-[88rem] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8"
         style={{
-          height: compact ? "3rem" : "4rem",
+          height: compact ? "3.5rem" : "4.25rem",
           transition: "height 150ms cubic-bezier(0.2,0,0,1)",
         }}
       >
-        <Link href="/" className="flex items-center gap-2 text-sm font-bold tracking-tight text-foreground">
-          <Monitor className="h-4 w-4 text-accent" />
-          <span className="font-mono text-xs tracking-wider uppercase">SpecWise</span>
+        <Link
+          href="/"
+          className="flex min-h-11 items-center text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        >
+          <Wordmark />
         </Link>
 
-        <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Primary" className="hidden items-stretch self-stretch lg:flex">
           {NAV_ITEMS.map(({ href, label }) => {
-            const isActive = pathname === href
+            const active = isActive(href)
             return (
               <Link
                 key={href}
                 href={href}
-                aria-current={isActive ? "page" : undefined}
+                aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative px-3 py-2 text-xs font-medium transition-colors uppercase tracking-wider",
-                  isActive ? "text-accent" : "text-muted hover:text-foreground"
+                  "group relative flex items-center border-b-2 px-3 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors xl:px-4",
+                  active
+                    ? "border-accent text-foreground"
+                    : "border-transparent text-muted hover:border-border-strong hover:text-foreground"
                 )}
               >
                 {label}
-                {isActive && (
-                  <span className="absolute bottom-0 left-1/2 h-0.5 w-4 -translate-x-1/2 bg-accent" />
-                )}
               </Link>
             )
           })}
         </nav>
 
-        <div className="hidden items-center gap-2 md:flex">
+        <div className="hidden items-center gap-2 lg:flex">
           <AppearanceSwitcher />
           <RegionPicker currentRegion={region} />
-          <Link href="/quiz" className={cn(buttonVariants({ size: "sm" }))}>
-            Find My Laptop
-          </Link>
+          {pathname !== "/quiz" && (
+            <Link href="/quiz" className={cn(buttonVariants({ size: "sm" }), "ml-1")}>
+              Start the match
+            </Link>
+          )}
         </div>
 
         <button
@@ -111,7 +117,7 @@ export function HeaderClient({ region }: { region: RegionConfig }) {
           aria-label={menuOpen ? "Close menu" : "Open menu"}
           aria-expanded={menuOpen}
           aria-controls="mobile-menu"
-          className="inline-flex size-10 items-center justify-center rounded text-muted transition hover:bg-card-hover hover:text-foreground md:hidden"
+          className="inline-flex size-11 items-center justify-center rounded-sm border border-border text-foreground transition-colors hover:bg-card-hover lg:hidden"
         >
           {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
@@ -123,58 +129,59 @@ export function HeaderClient({ region }: { region: RegionConfig }) {
         inert={!menuOpen}
         aria-hidden={!menuOpen}
         className={cn(
-          "border-t border-border bg-background shadow-lg shadow-black/5 transition-[max-height,opacity] duration-200 ease-out md:hidden",
+          "border-t border-border bg-background transition-[max-height,opacity] duration-200 ease-out lg:hidden",
           menuOpen
-            ? "max-h-[40rem] opacity-100 overflow-visible"
+            ? "max-h-[42rem] opacity-100 overflow-visible"
             : "max-h-0 opacity-0 overflow-hidden"
         )}
       >
-        <div
-          className="px-4 pb-5 pt-3"
-          style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 1.25rem)" }}
-        >
-          <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
+        <div className="px-4 pb-6 pt-4" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 1.5rem)" }}>
+          <nav aria-label="Mobile navigation" className="flex flex-col">
             {NAV_ITEMS.map(({ href, label }, i) => {
-              const isActive = pathname === href
+              const active = isActive(href)
               return (
                 <Link
                   key={href}
                   href={href}
                   ref={i === 0 ? menuFirstLinkRef : undefined}
                   onClick={() => setMenuOpen(false)}
-                  aria-current={isActive ? "page" : undefined}
+                  aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex min-h-11 items-center gap-3 rounded px-3 py-2 text-sm font-medium transition-colors",
-                    isActive
-                      ? "bg-accent/10 text-accent"
-                      : "text-muted hover:bg-card hover:text-foreground"
+                    "flex min-h-12 items-center gap-3 border-b border-border py-3 text-base transition-colors",
+                    active ? "text-accent" : "text-foreground hover:text-accent"
                   )}
                 >
-                  {label}
+                  <span className={active ? "font-medium" : ""}>{label}</span>
+                  <span className="ml-auto font-mono text-xs text-text-tertiary">↗</span>
                 </Link>
               )
             })}
           </nav>
 
-          <div className="my-3 h-px bg-border" role="separator" />
-
-          <div className="flex flex-col gap-2">
-            <div className="flex min-h-11 items-center justify-between gap-3 rounded border border-border px-3">
-              <span className="text-sm text-muted">Region</span>
+          <div className="mt-4 flex flex-col gap-3">
+            <div className="flex min-h-11 items-center justify-between gap-3 border border-border px-3">
+              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Region</span>
               <RegionPicker currentRegion={region} placement="top" />
             </div>
-            <div className="flex min-h-11 items-center justify-between gap-3 rounded border border-border px-3">
-              <span className="text-sm text-muted">Appearance</span>
+            <div className="flex min-h-11 items-center justify-between gap-3 border border-border px-3">
+              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Appearance</span>
               <AppearanceSwitcher />
             </div>
+            <Link
+              href="/settings"
+              onClick={() => setMenuOpen(false)}
+              className="flex min-h-11 items-center font-mono text-[10px] uppercase tracking-[0.14em] text-muted hover:text-foreground"
+            >
+              Settings ↗
+            </Link>
           </div>
 
           <Link
             href="/quiz"
             onClick={() => setMenuOpen(false)}
-            className={cn(buttonVariants({ size: "sm", className: "mt-3 w-full min-h-11" }))}
+            className={cn(buttonVariants({ size: "md", className: "mt-4 w-full min-h-11" }))}
           >
-            Find My Laptop
+            Start the match
           </Link>
         </div>
       </div>

@@ -6,8 +6,9 @@ import * as path from "path"
 import "dotenv/config"
 import { REGIONS } from "../src/lib/regions"
 import { slugify, uniqueSlug, deterministicLaptopId } from "../src/lib/slug"
+import { normalizeDatabaseUrl } from "../src/lib/database-url"
 
-const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL! })
+const pool = new pg.Pool({ connectionString: normalizeDatabaseUrl(process.env.DATABASE_URL) })
 const adapter = new PrismaPg(pool)
 const prisma = new PrismaClient({ adapter })
 
@@ -88,7 +89,7 @@ function generatePrices(usdPrice: number, url?: string, affiliateUrl?: string) {
 
 interface SeedLaptop {
   brand: string; model: string; variant: string | null
-  price: number; currency: string; region: string; url?: string; affiliateUrl?: string
+  price?: number | null; currency: string; region: string; url?: string; affiliateUrl?: string
   os: string; cpuBrand: string; cpuFamily: string; cpuGeneration?: string
   cpuCores?: number; gpuType: string; gpuModel?: string; gpuVRAM?: number
   ramAmount: number; ramType?: string; ramUpgradeable: boolean
@@ -117,7 +118,7 @@ function validateSeedRow(lap: SeedLaptop, index: number): string[] {
   void index
   const errs: string[] = []
   if (!lap.brand || !lap.model) errs.push("brand/model required")
-  if (!Number.isFinite(lap.price) || lap.price < 0) errs.push("price must be a finite number >= 0")
+  if (lap.price != null && (!Number.isFinite(lap.price) || lap.price < 0)) errs.push("price must be a finite number >= 0 when present")
   if (!Number.isFinite(lap.ramAmount) || !Number.isFinite(lap.storageAmount)) errs.push("ramAmount/storageAmount must be finite")
   if (!Number.isFinite(lap.displaySize)) errs.push("displaySize must be finite")
   if (!Array.isArray(lap.ports) || !Array.isArray(lap.securityFeatures)) errs.push("ports/securityFeatures must be arrays")
@@ -167,7 +168,10 @@ async function seedLaptops(brandIds: Map<string, string>) {
     // Phase 3: each laptop + its prices commit atomically; a renamed slug
     // keeps a 308 trail. Re-running the seed repairs partial rows (upserts).
     // Use PricesAPI data if available, otherwise generate from fx rates
-    const prices = lap.pricesOverride ?? generatePrices(lap.price, lap.url, lap.affiliateUrl)
+    // A row without a verified price is imported unpriced: the engine's
+    // price-missing lane handles it, and the card says "Price unavailable".
+    const prices = lap.pricesOverride ??
+      (typeof lap.price === "number" && lap.price > 0 ? generatePrices(lap.price, lap.url, lap.affiliateUrl) : [])
     await prisma.$transaction(async tx => {
       const existing = await tx.laptop.findUnique({ where: { id }, select: { slug: true } })
       await tx.laptop.upsert({
@@ -245,7 +249,7 @@ async function seedLaptops(brandIds: Map<string, string>) {
       }
     })
 
-    console.log(`  ✓ ${lap.brand} ${lap.model} — ${prices.length} region prices`)
+    console.log(`  ✓ ${lap.brand} ${lap.model} — ${prices.length > 0 ? `${prices.length} region prices` : "no price data"}`)
   }
 }
 

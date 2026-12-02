@@ -113,17 +113,18 @@ describe("POST /api/admin/import", () => {
         await deleteLaptop(id)
       }
 
-      const [laptops, prices, brands, retailers, snapshots, qaLeft] = await Promise.all([
+      const [laptops, prices, unpriced, brands, retailers, snapshots, qaLeft] = await Promise.all([
         prisma.laptop.count(),
         prisma.laptopPrice.count(),
+        prisma.laptop.count({ where: { prices: { none: {} } } }),
         prisma.brand.count(),
         prisma.retailer.count(),
         prisma.priceSnapshot.count(),
         prisma.laptop.count({ where: { brand: "QA-Test" } }),
       ])
 
-      expect(laptops).toBe(56)
-      expect(prices).toBe(672)
+      expect(laptops).toBeGreaterThanOrEqual(200)
+      expect(prices).toBe((laptops - unpriced) * 12)
       expect(brands).toBe(10)
       expect(retailers).toBe(6)
       expect(qaLeft).toBe(0)

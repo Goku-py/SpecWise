@@ -8,9 +8,9 @@ import type { QuizAnswers, RecommendedLaptop } from "../../../src/lib/types"
  * budget 800–2000, …). The response was trimmed to the three top results and
  * hardcoded below so the seeded tests never hit the rate-limited API.
  *
- * The shape is exactly what the app stores under `specwise-results` — i.e. the
- * raw JSON body of POST /api/quiz (`{ results, total }`) — and every field
- * consumed by results-grid.tsx / compare-content.tsx is present.
+ * The shape is exactly what the app stored under `specwise-results` — i.e. the
+ * raw legacy POST /api/quiz body (`{ results, total }`) — kept for the storage
+ * back-compat fixtures.
  */
 
 export const SEEDED_RESULTS: RecommendedLaptop[] = [

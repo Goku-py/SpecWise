@@ -11,6 +11,7 @@ import type {
   RecommendationDTO,
 } from "@/lib/recommend/v3/types";
 import { resolveProductImage } from "@/lib/product-image";
+import { CURRENCIES, formatPrice } from "@/lib/utils";
 
 /** Human labels for the 9 scored dims. Unknown dim → raw id (never crash). */
 export const DIM_LABELS: Record<string, string> = {
@@ -61,14 +62,88 @@ export function verdictFor(item: unknown): string {
   return `${name} is the closest available option, with caveats below.`;
 }
 
-/** `${price} ${currency}`, or null when price is missing/non-finite. */
+/**
+ * Localized price via the one shared money formatter (`formatPrice`), or null
+ * when the price is missing/non-finite. Empty currency keeps the bare number.
+ */
 export function formatPriceShort(
   price: unknown,
   currency: unknown,
 ): string | null {
   if (typeof price !== "number" || !Number.isFinite(price)) return null;
   if (typeof currency !== "string" || currency.length === 0) return `${price}`;
-  return `${price} ${currency}`;
+  // Unknown currency: stay honest instead of silently rendering US dollars.
+  if (!CURRENCIES.some((c) => c.code === currency)) return `${price} ${currency}`;
+  return formatPrice(price, currency);
+}
+
+/** Percent label for engine ratios (0–1) and legacy percentage inputs. */
+export function formatPercent(value: unknown): string | null {
+  if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  const pct = value <= 1 ? value * 100 : value;
+  const rounded = Math.round(pct * 10) / 10;
+  return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)}%`;
+}
+
+/** Budget range a profile carries (subset of CanonicalProfile["budget"]). */
+export interface BudgetRange {
+  min: number | null;
+  max: number | null;
+  noMax: boolean;
+}
+
+export type BudgetStatus = {
+  kind: "within" | "at" | "over" | "unknown";
+  delta: number;
+};
+
+/**
+ * How a price sits against the stated budget. Total and never throws:
+ * non-finite price or missing budget → unknown (no claim); open-ended budget
+ * (`noMax` / null max) → within with delta 0; over/under carry the gap.
+ */
+export function budgetStatus(
+  price: unknown,
+  budget: BudgetRange | null | undefined,
+): BudgetStatus {
+  if (typeof price !== "number" || !Number.isFinite(price))
+    return { kind: "unknown", delta: 0 };
+  if (budget == null) return { kind: "unknown", delta: 0 };
+  const min =
+    typeof budget.min === "number" && Number.isFinite(budget.min)
+      ? budget.min
+      : null;
+  const max =
+    typeof budget.max === "number" && Number.isFinite(budget.max)
+      ? budget.max
+      : null;
+  // Below the minimum is not "under budget": the engine treats budget.min as a
+  // hard floor, so a below-floor row can only appear in the exhausted fallback.
+  if (min != null && price < min) return { kind: "unknown", delta: 0 };
+  if (budget.noMax || max == null) return { kind: "within", delta: 0 };
+  if (price > max) return { kind: "over", delta: price - max };
+  if (price === max) return { kind: "at", delta: 0 };
+  return { kind: "within", delta: max - price };
+}
+
+/**
+ * One user-facing budget sentence. Returns null for unknown/open-ended budgets
+ * and for sub-unit deltas (which would otherwise render "under by $0").
+ */
+export function budgetFitLine(
+  status: BudgetStatus,
+  currency: string,
+  short = false,
+): string | null {
+  if (status.kind === "at") return short ? "At budget" : "At your budget";
+  const delta = Math.round(status.delta);
+  if (delta < 1) return null;
+  const amount = formatPriceShort(delta, currency) ?? `${delta}`;
+  if (status.kind === "over")
+    return short ? `Over by ${amount}` : `Over your budget by ${amount}`;
+  if (status.kind === "within")
+    return short ? `Under by ${amount}` : `Under your budget by ${amount}`;
+  return null;
 }
 
 /**

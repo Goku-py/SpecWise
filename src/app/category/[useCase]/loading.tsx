@@ -1,34 +1,16 @@
-function SkeletonCard() {
-  return (
-    <div className="animate-pulse rounded border border-border bg-card p-5">
-      <div className="mb-4 h-32 rounded bg-card-hover" />
-      <div className="mb-3 space-y-2">
-        <div className="h-4 w-3/4 rounded bg-card-hover" />
-        <div className="h-3 w-1/2 rounded bg-card-hover" />
-      </div>
-      <div className="mb-3 grid grid-cols-2 gap-1.5">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="h-3 w-full rounded bg-card-hover" />
-        ))}
-      </div>
-      <div className="h-5 w-24 rounded border-t border-border pt-3 bg-card-hover" />
-    </div>
-  )
-}
-
 export default function CategoryLoading() {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
-      <div className="mb-8">
-        <div className="mb-4 h-3 w-24 animate-pulse rounded bg-card-hover" />
-        <div className="mb-2 h-8 w-56 animate-pulse rounded bg-card-hover" />
-        <div className="h-4 w-72 max-w-full animate-pulse rounded bg-card-hover" />
+    <div className="mx-auto max-w-[88rem] px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+      <div className="mb-6 h-2.5 w-24 animate-pulse rounded-sm bg-card-hover" />
+      <div className="mb-8 space-y-3 border-b border-border pb-8">
+        <div className="h-2.5 w-32 animate-pulse rounded-sm bg-card-hover" />
+        <div className="h-12 w-72 max-w-full animate-pulse rounded-sm bg-card-hover" />
+        <div className="h-4 w-96 max-w-full animate-pulse rounded-sm bg-card-hover" />
       </div>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <SkeletonCard key={i} />
-        ))}
+      <div className="mb-6 h-80 animate-pulse border border-border bg-card" />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="h-64 animate-pulse border border-border bg-card" />
+        <div className="h-64 animate-pulse border border-border bg-card" />
       </div>
     </div>
   )

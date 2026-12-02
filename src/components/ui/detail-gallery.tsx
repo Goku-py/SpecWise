@@ -56,8 +56,8 @@ export function DetailGallery({
 
   if (!current) {
     return (
-      <div className="mb-8 flex items-center justify-center rounded border border-border bg-card p-8">
-        <ProductImageFallback alt={alt} width={400} height={256} className="max-h-64" />
+      <div className="flex items-center justify-center border border-border bg-card p-8">
+        <ProductImageFallback alt={alt} width={400} height={256} className="max-h-64" priority={priority} />
       </div>
     )
   }
@@ -65,8 +65,8 @@ export function DetailGallery({
   const position = `Image ${Math.min(selected, valid.length - 1) + 1} of ${valid.length}`
 
   return (
-    <div className="mb-8 rounded border border-border bg-card p-4 sm:p-8">
-      <div className="flex items-center justify-center">
+    <div className="border border-border bg-card p-4 sm:p-6">
+      <div className="flex items-center justify-center border border-border bg-paper p-4">
         <Image
           key={current.src}
           src={current.src}
@@ -75,7 +75,7 @@ export function DetailGallery({
           height={512}
           priority={priority}
           sizes={sizes}
-          className="h-auto max-h-80 w-auto max-w-full object-contain"
+          className="h-auto max-h-96 w-auto max-w-full object-contain"
         />
       </div>
       {valid.length > 1 ? (
@@ -99,7 +99,7 @@ export function DetailGallery({
                 aria-current={i === selected}
                 aria-label={`Show ${`image ${i + 1} of ${valid.length}`}${img.label ? `: ${img.label}` : ""}`}
                 className={cn(
-                  "overflow-hidden rounded border bg-background/40 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                  "overflow-hidden rounded-sm border bg-secondary-soft transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                   i === selected ? "border-accent ring-1 ring-accent" : "border-border"
                 )}
               >

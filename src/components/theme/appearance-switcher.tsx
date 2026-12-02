@@ -12,20 +12,19 @@ const OPTIONS: readonly { value: ThemeChoice; label: string; Icon: typeof Sun }[
 ]
 
 /**
- * Compact appearance control: Light / Dark / System segmented group.
- * Radiogroup semantics (arrow-key + screen-reader friendly); icon-sized so
- * it never dominates the header. Rendered in the header (desktop) and
- * inside the mobile menu.
+ * Compact appearance control: Light / System / Dark segmented group.
+ * Radiogroup semantics (arrow-key + screen-reader friendly), sized to sit
+ * inside the header rule without dominating it.
  */
 export function AppearanceSwitcher({ className }: { className?: string }) {
   const { choice, setChoice } = useTheme()
 
   return (
     <div
-      role="radiogroup"
+      role="group"
       aria-label="Appearance"
       className={cn(
-        "inline-flex items-center gap-0.5 rounded-full border border-border bg-card p-0.5",
+        "inline-flex items-center gap-0.5 rounded-sm border border-border bg-card p-0.5",
         className
       )}
     >
@@ -35,17 +34,16 @@ export function AppearanceSwitcher({ className }: { className?: string }) {
           <button
             key={value}
             type="button"
-            role="radio"
-            aria-checked={active}
+            aria-pressed={active}
             aria-label={`${label} theme`}
             title={`${label} theme`}
             onClick={() => setChoice(value)}
             className={cn(
-              "inline-flex size-7 items-center justify-center rounded-full transition-colors",
+              "inline-flex size-8 items-center justify-center rounded-sm transition-colors",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
               active
-                ? "bg-secondary-soft text-foreground"
-                : "text-muted hover:text-foreground"
+                ? "bg-accent text-[var(--on-signal)]"
+                : "text-muted hover:bg-card-hover hover:text-foreground"
             )}
           >
             <Icon className="h-3.5 w-3.5" aria-hidden="true" />
