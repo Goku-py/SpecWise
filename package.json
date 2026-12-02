@@ -54,7 +54,7 @@
     "@types/three": "^0.185.4",
     "cross-env": "^7.0.3",
     "dotenv": "^17.4.2",
-    "eslint": "^9",
+    "eslint": "^10",
     "eslint-config-next": "16.2.10",
     "tailwindcss": "^4",
     "tsx": "^4.23.0",
