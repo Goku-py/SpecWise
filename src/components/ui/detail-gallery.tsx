@@ -34,8 +34,9 @@ export function DetailGallery({
 }) {
   // Defensive: the resolver drops legacy non-allowlisted/malformed rows, so
   // the gallery can never mount a URL next/image would reject.
-  const valid = images.filter(i => resolveProductImage(i.src).kind === "image")
   const [selected, setSelected] = useState(0)
+  const [failed, setFailed] = useState<string[]>([])
+  const valid = images.filter(i => resolveProductImage(i.src).kind === "image" && !failed.includes(i.src))
   const current = valid[Math.min(selected, Math.max(valid.length - 1, 0))]
   const alt = productImageAlt(brand, model)
 
@@ -56,7 +57,7 @@ export function DetailGallery({
 
   if (!current) {
     return (
-      <div className="flex items-center justify-center border border-border bg-card p-8">
+      <div className="flex min-h-72 items-center justify-center bg-card p-8 sm:min-h-[32rem]">
         <ProductImageFallback alt={alt} width={400} height={256} className="max-h-64" priority={priority} />
       </div>
     )
@@ -65,8 +66,8 @@ export function DetailGallery({
   const position = `Image ${Math.min(selected, valid.length - 1) + 1} of ${valid.length}`
 
   return (
-    <div className="border border-border bg-card p-4 sm:p-6">
-      <div className="flex items-center justify-center border border-border bg-paper p-4">
+    <div className="bg-card p-4 sm:p-6">
+      <div className="flex min-h-64 items-center justify-center p-4 sm:min-h-[28rem]">
         <Image
           key={current.src}
           src={current.src}
@@ -75,12 +76,13 @@ export function DetailGallery({
           height={512}
           priority={priority}
           sizes={sizes}
+          onError={() => setFailed(previous => [...previous, current.src])}
           className="h-auto max-h-96 w-auto max-w-full object-contain"
         />
       </div>
       {valid.length > 1 ? (
         <>
-          <p aria-hidden className="mt-3 text-center font-mono text-[10px] text-muted">
+          <p aria-hidden className="mt-3 text-center text-xs text-muted">
             {position}
             {current.label ? ` · ${current.label}` : ""}
           </p>

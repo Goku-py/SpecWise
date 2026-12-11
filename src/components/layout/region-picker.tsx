@@ -26,6 +26,8 @@ export function RegionPicker({
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [focusedIndex, setFocusedIndex] = useState(-1)
+  const [error, setError] = useState("")
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -35,15 +37,19 @@ export function RegionPicker({
 
   async function select(code: string) {
     setOpen(false)
+    setError("")
+    triggerRef.current?.focus()
     // Optimistic: every subscriber (pickers, detail pricing) re-renders now.
     const ok = await setClientRegion(code)
     // Only refresh server data once the cookie write is confirmed.
     if (ok) router.refresh()
+    else setError("Region could not be saved. Please try again.")
   }
 
   function handleKeyDown(e: React.KeyboardEvent) {
     if (e.key === "Escape") {
       setOpen(false)
+      triggerRef.current?.focus()
       return
     }
     if (!open && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
@@ -86,12 +92,13 @@ export function RegionPicker({
   return (
     <div className="relative" ref={containerRef} onKeyDown={handleKeyDown}>
       <button
+        ref={triggerRef}
         type="button"
-        onClick={() => { setOpen(!open); setFocusedIndex(-1) }}
+        onClick={() => { setOpen(!open); setFocusedIndex(-1); setError("") }}
         aria-expanded={open}
         aria-haspopup="listbox"
         aria-label="Select region"
-        className="flex min-h-10 items-center gap-1.5 rounded-sm px-2.5 py-1.5 font-mono text-[11px] text-muted transition-colors hover:bg-card-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className="flex min-h-11 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm text-muted transition-colors hover:bg-card-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
         <span aria-hidden="true">{selected.flag}</span>
         <span>{selected.code}</span>
@@ -103,7 +110,7 @@ export function RegionPicker({
           role="listbox"
           aria-label="Available regions"
           className={cn(
-            "absolute right-0 z-50 w-52 border border-border bg-card p-1",
+            "absolute right-0 z-50 w-52 rounded-2xl border border-border bg-card p-2 shadow-[var(--shadow-elev-2)]",
             placement === "top" ? "bottom-full mb-1" : "top-full mt-1"
           )}
         >
@@ -116,7 +123,7 @@ export function RegionPicker({
               tabIndex={-1}
               data-index={i}
               onClick={() => void select(r.code)}
-              className={`flex min-h-9 w-full items-center gap-2 rounded-sm px-3 py-2 text-sm transition-colors ${
+              className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors ${
                 selected.code === r.code
                   ? "bg-secondary text-accent"
                   : "text-muted hover:bg-card-hover hover:text-foreground"
@@ -124,11 +131,12 @@ export function RegionPicker({
             >
               <span aria-hidden="true">{r.flag}</span>
               <span>{r.label}</span>
-              <span className="ml-auto font-mono text-[10px] text-text-tertiary">{r.currency}</span>
+              <span className="ml-auto font-mono text-xs text-text-tertiary">{r.currency}</span>
             </button>
           ))}
         </div>
       )}
+      {error && <p role="alert" className="absolute right-0 top-full z-50 mt-2 w-56 rounded-xl border border-border bg-card p-3 text-sm text-accent-danger shadow-lg">{error}</p>}
     </div>
   )
 }

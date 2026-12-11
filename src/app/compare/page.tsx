@@ -17,6 +17,8 @@ import {
   type RivalSuggestion,
 } from "@/components/compare/compare-table";
 import { ComparePersonalization } from "@/components/compare/compare-personalization";
+import { ComparePicker } from "@/components/compare/compare-picker";
+import { offerState } from "@/components/product/offer-state";
 import { buttonVariants } from "@/components/ui/button";
 import type { LaptopDetail, PriceEntry } from "@/lib/types";
 
@@ -56,13 +58,12 @@ function priceFor(
     })),
   );
   if (!best) return { label: "Price unavailable", stale: false, buyHref: null };
-  const row = regional
-    .filter(p => p.price === best.price)
-    .sort((x, y) => x.price - y.price)[0];
+  const row = regional.find(p => p.price === best.price && offerState(p) === "current")
+    ?? regional.find(p => p.price === best.price);
   return {
     label: formatPrice(best.price, row?.currency ?? "USD"),
     stale,
-    buyHref: row?.affiliateUrl ?? row?.url ?? null,
+    buyHref: row && offerState(row) === "current" && (l as LaptopDetail & { status?: string }).status !== "archived" ? row.affiliateUrl ?? row.url ?? null : null,
   };
 }
 
@@ -125,17 +126,17 @@ function Shell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto max-w-[88rem] px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
       <Link
         href="/laptops"
-        className="link-rule link-rule-hover mb-6 inline-flex min-h-9 items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted"
+        className="mb-6 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-muted hover:text-accent"
       >
         <ArrowLeft className="h-3.5 w-3.5" /> Back to catalog
       </Link>
       <header className="mb-8 border-b border-border pb-6">
-        <p className="kicker mb-3">Side-by-side</p>
-        <h1 className="text-heading text-foreground">{title}</h1>
-        <p className="mt-2 text-sm text-muted">{sub}</p>
+        <p className="kicker mb-5">The hardware field guide / Side by side</p>
+        <h1 className="text-[clamp(3rem,7vw,6rem)] leading-[1] tracking-[-0.05em] text-foreground">{title}</h1>
+        <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted">{sub}</p>
       </header>
       {children}
     </div>
@@ -154,12 +155,12 @@ function CompareEmpty({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto max-w-xl border border-border bg-card">
+    <div className="mx-auto max-w-xl overflow-hidden rounded-[10px] border border-border bg-card">
       <div className="border-b border-border px-6 py-3">
-        <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">{index}</p>
+        <p className="text-sm font-medium text-accent">{index}</p>
       </div>
       <div className="px-6 py-8">
-        <h2 className="font-serif text-3xl text-foreground">{title}</h2>
+        <h2 className="text-2xl text-foreground">{title}</h2>
         <p className="mt-3 text-sm leading-relaxed text-muted">{body}</p>
         <div className="mt-6 flex flex-wrap gap-2">{children}</div>
       </div>
@@ -185,10 +186,11 @@ export default async function ComparePage({
         title="Compare laptops"
         sub="Side-by-side specs and regional prices for up to three laptops."
       >
+        <ComparePicker ids={[]} region={region.code} />
         <CompareEmpty
           index="No units selected / 00"
-          title="Nothing on the bench yet"
-          body="Take the match to get a short list, or browse the catalog and open any laptop to start a comparison."
+          title="A clearer choice starts here"
+          body="Search above to compare up to three laptops. Or take the quiz for a shortlist around your work and budget."
         >
           <Link href="/quiz" className={buttonVariants()}>
             Start the match
@@ -295,6 +297,7 @@ export default async function ComparePage({
       title="Compare laptops"
       sub={`${laptops.length} laptop${laptops.length === 1 ? "" : "s"} · prices for ${region.label}`}
     >
+      <ComparePicker ids={resolvedIds} region={region.code} />
       <ComparePersonalization ids={resolvedIds} />
       <CompareTable
         columns={columns}

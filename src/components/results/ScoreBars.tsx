@@ -12,7 +12,7 @@ function Bar({ label, value }: { label: string; value: number }) {
   return (
     <div role="img" aria-label={`${label} ${clamped}`}>
       <div className="mb-1 flex items-baseline justify-between">
-        <span className="font-mono text-[10px] uppercase tracking-wider text-muted">
+        <span className="text-sm font-medium text-muted">
           {label}
         </span>
         <span className="font-mono text-xs font-semibold text-foreground">
@@ -46,7 +46,7 @@ export function ScoreBars({ w, c, v }: ScoreBarsProps) {
       {typeof v === "number" && Number.isFinite(v) ? (
         <Bar label="Value" value={v} />
       ) : (
-        <p className="font-mono text-[10px] text-muted">
+        <p className="text-sm text-muted">
           Value omitted — no price data to compare.
         </p>
       )}

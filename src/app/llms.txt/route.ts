@@ -7,7 +7,7 @@ const BASE_URL = siteUrl()
 // mirrors /methodology and the v3 engine constants.
 const BODY = `# SpecWise
 
-> SpecWise ranks laptops from a curated catalog against a user's quiz answers, using a deterministic scoring engine. It is an independent project: no paid placement, no affiliate links today, and no live retailer prices.
+> SpecWise ranks laptops from a curated catalog against a user's quiz answers, using a deterministic scoring engine. It is an independent project: no paid placement, no paid ranking influence, with catalog-dependent regional price coverage.
 
 ## What the site does
 
@@ -29,7 +29,7 @@ When the user selects best value: 0.55 W + 0.20 C + 0.25 V.
 
 Hard filters: budget, OS, minimum RAM/storage, dedicated GPU/VRAM, required ports, and weight, battery, refresh rate, display size, CPU cores, upgradeability and new-only where set.
 
-Relaxation runs only when fewer than three laptops pass, takes at most three steps, and is recorded in a ledger. The order is: budget (+10%), budget again (+25% cumulative), storage, memory, GPU type, VRAM, refresh rate, display size, ports, weight, battery, CPU cores, upgradeability. OS, refurbished-only and budget minimum are never relaxed.
+Relaxation runs only when fewer than three laptops pass, takes at most three steps, and is recorded in a ledger. The order is: budget (+10%), budget again (+25% cumulative), storage, memory, GPU type, VRAM, refresh rate, display size, ports, weight, battery, CPU cores, upgradeability. OS, condition and budget minimum are never relaxed. No eligible candidates returns a constraint-revision state.
 
 ## Confidence
 
@@ -37,7 +37,7 @@ K = 0.6 x completeness + 0.4 x price freshness. Tiers: high >= 0.80, medium >= 0
 
 ## Data caveats
 
-- Prices are regional estimates converted from a base US-dollar price, not live retailer quotes. They can be stale and currently have no outbound retailer URLs. Value ranks displayed prices inside a pool, not real-time market prices.
+- Prices may be regional estimates or provider-sourced offers depending on coverage. Missing and stale prices are identified; verify exact configurations and prices with the retailer. Value ranks displayed prices inside a pool, not the whole market.
 - Thermal and sustained-power data is absent. Measured brightness, colour gamut and battery figures exist only where the catalog records them; we do not run our own hardware tests.
 - Unlisted specs are unknown, not bad: they lower confidence and are excluded from W.
 

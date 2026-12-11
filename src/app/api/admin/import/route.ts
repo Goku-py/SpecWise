@@ -58,6 +58,8 @@ function toPriceWrite(p: ImportPriceValues): Omit<PriceWrite, "laptopId"> {
     currency: p.currency ?? getRegion(p.region).currency,
     url: p.url ?? null,
     affiliateUrl: p.affiliateUrl ?? null,
+    ...(p.inStock !== undefined ? { inStock: p.inStock } : {}),
+    ...(p.validUntil !== undefined ? { validUntil: p.validUntil == null ? null : new Date(p.validUntil) } : {}),
   }
 }
 

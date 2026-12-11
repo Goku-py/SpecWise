@@ -1,162 +1,61 @@
 "use client"
 
 import Link from "next/link"
-import { FScoreMeter } from "@/components/charts/f-score-meter"
+import { ArrowUpRight, Check } from "lucide-react"
 import { ProductImage } from "@/components/ui/product-image"
 import { buttonVariants } from "@/components/ui/button"
 import type { RankedItemDTO } from "@/lib/recommend/v3/types"
-import {
-  cleanModelName,
-  friendlyConfigurationFromSpecs,
-  friendlyUseCase,
-} from "@/lib/laptop-display"
-import {
-  budgetFitLine,
-  budgetStatus,
-  detailHref,
-  formatPercent,
-  formatPriceShort,
-  resultImageSrc,
-  tierLabel,
-  verdictFor,
-} from "@/lib/results-presentation"
+import { cleanModelName, friendlyConfigurationFromSpecs } from "@/lib/laptop-display"
+import { budgetFitLine, budgetStatus, detailHref, dimLabel, formatPriceShort, resultImageSrc, tierLabel, verdictFor } from "@/lib/results-presentation"
 import type { BudgetRange } from "@/lib/results-presentation"
-import { cn } from "@/lib/utils"
+import { compareHref } from "@/lib/compare-select"
 import { ScoreBars } from "./ScoreBars"
+import { Tradeoffs } from "./Tradeoffs"
 
-interface ResultsHeroProps {
-  item: RankedItemDTO
-  rank: number
-  total: number
-  budget?: BudgetRange | null
-}
+interface ResultsHeroProps { item: RankedItemDTO; rank: number; total: number; budget?: BudgetRange | null }
 
-/**
- * Best-match report: rank stamp, image plate, serif name, verdict, localized
- * price with budget fit, confidence, W/C/V bars and the two primary actions.
- */
+/** The engine's first pick; evidence stays verbatim and details are optional. */
 export function ResultsHero({ item, rank, total, budget }: ResultsHeroProps) {
   const price = formatPriceShort(item.price, item.currency)
   const status = budgetStatus(item.price, budget)
   const budgetText = budgetFitLine(status, item.currency)
-  const displayName = cleanModelName(item.model)
-  const useCase = friendlyUseCase({
-    brand: item.brand,
-    model: item.model,
-    gpuType: typeof item.specs.gpuType === "string" ? item.specs.gpuType : undefined,
-    displaySize: typeof item.specs.displaySize === "number" ? item.specs.displaySize : undefined,
-    weight: typeof item.specs.weight === "number" ? item.specs.weight : undefined,
-  })
   const configuration = friendlyConfigurationFromSpecs(item.specs)
-
+  const missed = item.missedPreferred[0]
+  const tradeoff = missed ? `You wanted ${missed.required}. This laptop has ${missed.actual}.` : item.compromises[0] ? dimLabel(item.compromises[0]) : null
   return (
-    <section
-      aria-labelledby="best-match-heading"
-      className="border border-border bg-card"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-3 sm:px-7">
-        <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">
-          Best match · #{rank} of {total}
-        </p>
-        <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-          {tierLabel(item.confidence)} confidence
-        </p>
+    <section aria-labelledby="best-match-heading" className="border-t-2 border-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-4">
+        <p className="text-sm font-semibold text-accent">Best match · #{rank} of {total}</p>
+        <span className="text-sm text-muted">{tierLabel(item.confidence)} confidence</span>
       </div>
-
-      <div className="grid gap-6 p-5 sm:p-7 lg:grid-cols-12 lg:gap-8">
-        <div className="lg:col-span-4">
-          <div className="flex h-56 items-center justify-center border border-border bg-paper p-4">
-            <ProductImage
-              src={resultImageSrc(item)}
-              alt={`${item.brand} ${item.model}`}
-              width={320}
-              height={220}
-              sizes="(min-width: 1024px) 320px, 60vw"
-              priority
-              className="h-full w-full object-contain"
-            />
-          </div>
-          <div className="mt-4">
-            <FScoreMeter score={item.scores.overall} />
-          </div>
+      <div className="grid gap-8 py-8 sm:py-10 lg:grid-cols-[1.05fr_1fr] lg:gap-12">
+        <div className="relative flex min-h-72 items-center justify-center bg-card p-8 sm:min-h-[27rem]">
+          <span aria-hidden="true" className="absolute left-5 top-5 font-display text-5xl italic leading-none text-accent">{String(rank).padStart(2, "0")}</span>
+          <ProductImage src={resultImageSrc(item)} alt={item.brand + " " + item.model} width={420} height={280} sizes="(min-width: 1024px) 420px, 85vw" priority className="max-h-72 w-full object-contain" />
+          <span className="absolute bottom-5 left-5 text-xs uppercase tracking-[0.14em] text-muted">The first consideration</span>
         </div>
-
-        <div className="min-w-0 lg:col-span-8">
-          <h2
-            id="best-match-heading"
-            className="text-3xl font-semibold leading-tight tracking-tight text-foreground sm:text-4xl"
-          >
-            {item.brand} {displayName}
-          </h2>
-          <p className="mt-1 text-xs text-muted">
-            {useCase}
-            {configuration ? ` · ${configuration}` : ""}
-          </p>
-          <p className="mt-2 text-sm leading-relaxed text-foreground">{verdictFor(item)}</p>
-
-          <div className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-2 border-y border-border py-3">
-            <span className="font-mono text-xl text-foreground">
-              {price ?? "Price unavailable"}
-            </span>
-            {item.priceStale && price != null && (
-              <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-accent-warning">
-                stale price
-              </span>
-            )}
-            {item.variant && configuration && (
-              <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
-                {configuration}
-              </span>
-            )}
-            {budgetText != null && (
-              <span
-                className={cn(
-                  "border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em]",
-                  status.kind === "over"
-                    ? "border-accent-danger/50 text-accent-danger"
-                    : "border-border text-muted"
-                )}
-              >
-                {budgetText}
-              </span>
-            )}
+        <div className="min-w-0 self-center">
+          <p className="mb-3 text-xs uppercase tracking-[0.14em] text-muted">{item.brand} / Recommended configuration</p>
+          <h2 id="best-match-heading" className="text-4xl font-semibold leading-tight tracking-tight text-foreground sm:text-5xl">{item.brand} {cleanModelName(item.model)}</h2>
+          {configuration && <p className="mt-3 text-sm leading-relaxed text-muted">{configuration}</p>}
+          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span className="text-3xl font-semibold tracking-tight text-foreground">{price ?? "Price unavailable"}</span>
+            {budgetText && <span className={"border-l border-border pl-4 text-sm " + (status.kind === "over" ? "text-accent-danger" : "text-accent")}>{budgetText}</span>}
           </div>
-
-          <div className="mt-4 grid gap-5 sm:grid-cols-2">
-            <div>
-              <p className="data-label">Scores</p>
-              <div className="mt-2">
-                <ScoreBars w={item.scores.W} c={item.scores.C} v={item.scores.V} />
-              </div>
-            </div>
-            <div>
-              <p className="data-label">Confidence factors</p>
-              {item.confidenceFactors.length > 0 ? (
-                <ul className="mt-2 space-y-1">
-                  {item.confidenceFactors.slice(0, 4).map((f, i) => (
-                    <li key={i} className="text-xs leading-relaxed text-muted">
-                      · {f}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-2 text-xs text-muted">
-                  Data completeness {formatPercent(item.dataCompleteness)}.
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className="mt-6 flex flex-wrap gap-2">
-            <Link href={detailHref(item)} className={buttonVariants()}>
-              View full specs
-            </Link>
-            <Link href="/quiz" className={buttonVariants({ variant: "outline" })}>
-              Refine answers
-            </Link>
+          {item.priceStale && price && <p className="mt-2 text-sm text-accent-warning">Price may be outdated. Confirm before buying.</p>}
+          <p className="mt-5 text-base leading-relaxed text-muted">{verdictFor(item)}</p>
+          {item.strengths.length > 0 && <ul className="mt-5 space-y-3">{item.strengths.slice(0, 2).map((s, i) => <li key={i} className="flex items-start gap-3 text-sm leading-relaxed"><Check className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" /><span>{s.evidence}</span></li>)}</ul>}
+          {tradeoff && <p className="mt-5 border-t border-border pt-4 text-sm leading-relaxed text-muted"><span className="font-semibold text-foreground">The trade-off: </span>{tradeoff}</p>}
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Link href={detailHref(item)} className={buttonVariants({ size: "lg" })}>Explore this laptop <ArrowUpRight className="size-4" aria-hidden="true" /></Link>
+            <Link href={compareHref([item.laptopId])} className={buttonVariants({ variant: "outline", size: "lg" })}>Compare</Link>
           </div>
         </div>
       </div>
+      <details className="border-t border-border">
+        <summary className="cursor-pointer py-5 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Match breakdown &amp; trade-offs · {item.scores.overall}/100 overall</summary>
+        <div className="grid gap-8 border-t border-border py-6 md:grid-cols-2"><ScoreBars w={item.scores.W} c={item.scores.C} v={item.scores.V} /><Tradeoffs item={item} /></div>
+      </details>
     </section>
   )
 }

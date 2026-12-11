@@ -1,3 +1,4 @@
+import { ContentPage } from "@/components/layout/content-page"
 import type { Metadata } from "next"
 import { SCORING_VERSION_V3 } from "@/lib/recommend/v3/types"
 import { faqPage } from "@/lib/structured-data"
@@ -25,12 +26,12 @@ const FAQS = [
   {
     question: "What if no laptop meets my must-haves?",
     answer:
-      "If fewer than three laptops pass the hard filters, the engine relaxes up to three constraints and records each change in a ledger shown with your results. The order is budget, budget again, storage, memory, GPU type, VRAM, refresh rate, display size, ports, weight, battery, CPU cores, then upgradeability. Your OS, refurbished-only choice, and budget minimum are never relaxed.",
+      "If fewer than three laptops pass the hard filters, the engine relaxes up to three constraints and records each change in a ledger shown with your results. The order is budget, budget again, storage, memory, GPU type, VRAM, refresh rate, display size, ports, weight, battery, CPU cores, then upgradeability. Your OS, condition choice, and budget minimum are never relaxed. If no eligible laptop remains, we ask you to revise your answers instead of showing an ineligible winner.",
   },
   {
     question: "Where do prices come from?",
     answer:
-      "Catalog prices are regional estimates converted from a base US-dollar price; they are not live retailer quotes, can be stale, and may differ from what a retailer charges. There are no outbound retailer links today. Value ranks the displayed prices within the candidate pool only.",
+      "Prices may be regional estimates or provider-sourced offers, depending on catalog coverage. Availability and freshness are shown when known; prices can change and should be verified with the retailer. Value compares displayed prices within the candidate pool.",
   },
   {
     question: "What does the confidence label mean?",
@@ -65,7 +66,7 @@ const RELAX_ORDER = [
 
 export default function MethodologyPage() {
   return (
-    <article className="prose-manual mx-auto max-w-3xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+    <ContentPage>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: stringifyJsonLd(faqPage(FAQS)) }}
@@ -75,7 +76,7 @@ export default function MethodologyPage() {
       <h1 className="text-foreground">
         Methodology
       </h1>
-      <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+      <p className="mt-3 font-mono text-xs uppercase tracking-[0.12em] text-muted">
         Last reviewed: December 2026 · Engine {SCORING_VERSION_V3}
       </p>
 
@@ -107,7 +108,7 @@ export default function MethodologyPage() {
               Score components and their weights for standard and best-value
               profiles
             </caption>
-            <thead className="bg-card-hover font-mono text-[10px] uppercase tracking-wider text-muted">
+            <thead className="bg-card-hover font-mono text-xs uppercase tracking-wider text-muted">
               <tr>
                 <th scope="col" className="px-4 py-2.5">Component</th>
                 <th scope="col" className="px-4 py-2.5">What it measures</th>
@@ -209,7 +210,7 @@ export default function MethodologyPage() {
           ))}
         </ol>
         <p className="mt-3 text-sm leading-relaxed text-muted">
-          Never relaxed: your operating system, refurbished-only choice, and
+          Never relaxed: your operating system, condition choice, and
           budget minimum. Every relaxation is recorded in a ledger shown with
           your results, so you can see exactly which constraint was loosened.
         </p>
@@ -304,9 +305,9 @@ export default function MethodologyPage() {
         </div>
       </section>
 
-      <p className="mt-10 border-t border-border pt-4 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+      <p className="mt-10 border-t border-border pt-4 font-mono text-xs uppercase tracking-[0.12em] text-muted">
         Last reviewed: December 2026 · Engine {SCORING_VERSION_V3}
       </p>
-    </article>
+    </ContentPage>
   )
 }

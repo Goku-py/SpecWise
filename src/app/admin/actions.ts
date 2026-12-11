@@ -48,7 +48,7 @@ export async function login(_prev: unknown, formData: FormData) {
 
 export async function logout() {
   const c = await cookies()
-  c.delete("admin_key")
+  c.delete({ name: "admin_key", path: "/admin" })
 }
 
 export async function toggleLaptopStatus(id: string, currentStatus: string) {

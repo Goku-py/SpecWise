@@ -58,13 +58,16 @@ describe("result anatomy panel", () => {
   })
 })
 
-describe("hero workload picker", () => {
+describe("homepage workload starting points", () => {
   it("links all six workloads to their prefilled quiz and keeps one H1", () => {
     const here = dirname(fileURLToPath(import.meta.url))
     const src = readFileSync(join(here, "..", "hero.tsx"), "utf-8")
     expect((src.match(/<h1/g) ?? []).length).toBe(1)
-    expect(src).toContain("WORKLOAD_IDS.map")
-    expect(src).toContain("buildWorkloadPrefillPath")
+    // Workload entry points now live below the hero, with the same validated
+    // primary-workload prefill behavior exercised above.
+    const page = readFileSync(join(here, "..", "landing-page.tsx"), "utf-8")
+    expect(page).toContain("WORKLOAD_IDS.map")
+    expect(page).toContain("buildWorkloadPrefillPath(id, regionCode, currency)")
     expect(src).toContain('href="/laptops"')
     expect(WORKLOAD_IDS).toHaveLength(6)
   })

@@ -39,9 +39,9 @@ const TYPE = [
 
 const RADII = [
   { className: "rounded-none", token: "--radius-xs (0)", size: "0" },
-  { className: "rounded-sm", token: "--radius-sm (2)", size: "2" },
-  { className: "rounded-md", token: "--radius-md (2)", size: "2" },
-  { className: "rounded-lg", token: "--radius-lg (2)", size: "2" },
+  { className: "rounded-sm", token: "--radius-sm (8)", size: "8" },
+  { className: "rounded-md", token: "--radius-md (12)", size: "12" },
+  { className: "rounded-lg", token: "--radius-lg (16)", size: "16" },
 ] as const
 
 const VARIANTS = ["primary", "secondary", "outline", "ghost", "danger"] as const

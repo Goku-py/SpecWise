@@ -89,6 +89,24 @@ export function clearSettings(backend: StorageBackend | null = defaultBackend())
   }
 }
 
+/** Confirm removal before the interface claims that device data was deleted. */
+export function clearSavedData(
+  keys: readonly string[],
+  backend: StorageBackend | null = defaultBackend(),
+): boolean {
+  if (!backend) return false
+  let cleared = true
+  for (const key of keys) {
+    try {
+      backend.removeItem(key)
+      if (backend.getItem(key) !== null) cleared = false
+    } catch {
+      cleared = false
+    }
+  }
+  return cleared
+}
+
 // ── Data export ────────────────────────────────────────────────────────────
 
 /** Every SpecWise localStorage key shares this prefix. */

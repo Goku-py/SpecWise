@@ -14,10 +14,10 @@ export function ConfidenceDetails({ item }: { item: RankedItemDTO }) {
       ? "Price data may be outdated."
       : "Price data is current."
   return (
-    <details className="border border-border bg-card">
+    <details className="rounded-[8px] border border-border bg-card">
       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <span>Confidence: {tierLabel(item.confidence)}</span>
-        <span className="font-mono text-[10px] text-muted">{formatPercent(item.dataCompleteness)} complete</span>
+        <span className="text-sm text-muted">{formatPercent(item.dataCompleteness)} complete</span>
       </summary>
       <div className="space-y-1.5 border-t border-border px-4 py-3">
         {factors.length > 0 && (
@@ -29,7 +29,7 @@ export function ConfidenceDetails({ item }: { item: RankedItemDTO }) {
             ))}
           </ul>
         )}
-        <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-text-tertiary">
+        <p className="text-sm font-medium text-text-tertiary">
           {freshness}
         </p>
       </div>

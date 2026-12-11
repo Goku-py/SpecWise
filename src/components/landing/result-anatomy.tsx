@@ -82,10 +82,10 @@ export function ResultAnatomy() {
           <div className="lg:col-span-7">
             <div className="border border-border bg-card">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-3 sm:px-6">
-                <h3 className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+                <h3 className="font-mono text-xs uppercase tracking-[0.16em] text-muted">
                   How a score is built
                 </h3>
-                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-tertiary">
+                <p className="font-mono text-xs uppercase tracking-[0.14em] text-text-tertiary">
                   Fixed weighting
                 </p>
               </div>

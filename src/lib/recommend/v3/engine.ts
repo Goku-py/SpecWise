@@ -3,6 +3,7 @@
  * Deterministic total order: Final → K(ε) → price → weight → id.
  * Relaxation: ≤3 auto steps over soft-hards only; intent-hards (os/refurb/budget-min) NEVER auto.
  */
+import { osFamily } from "../../os-family";
 import type { ScorableLaptop } from "../../types";
 import type {
   CanonicalProfile, RankedItemDTO, RecommendationDTO, RelaxEntry, Requirement,
@@ -30,7 +31,7 @@ function hardFailures(l: ScorableLaptop, h: HardStateV3): Missed[] {
   if (h.budgetMax != null && (missing || l.price > h.budgetMax)) {
     out.push({ id: "budget", required: `≤${h.budgetMax}`, actual: missing ? "unlisted" : String(l.price) });
   }
-  if (h.os && l.os.toLowerCase() !== h.os.toLowerCase()) {
+  if (h.os && osFamily(l.os) !== osFamily(h.os)) {
     out.push({ id: "os", required: h.os, actual: l.os });
   }
   if (h.minRam != null && l.ramAmount < h.minRam) {
@@ -204,10 +205,10 @@ export function runV3(
   }
 
   const exhausted = pool.length === 0;
-  const awaitingUser = exhausted && intentHardBlocks(requirements, active, hard);
-  const workPool = exhausted
-    ? [...active].sort((a, b) => hardFailures(a, hard).length - hardFailures(b, hard).length).slice(0, 12)
-    : pool;
+  const awaitingUser = exhausted;
+  // An empty eligible pool is a constraint-resolution state, never permission
+  // to recommend products that violate the visitor's remaining requirements.
+  const workPool = pool;
 
   // Score workPool.
   const ctxCarry = ctx.carry;
@@ -362,19 +363,6 @@ function missedPreferredFor(
     }
   }
   return out;
-}
-
-/** True when remaining emptiness is caused by an intent-hard (os/refurb/budget-min). */
-function intentHardBlocks(
-  requirements: Requirement[],
-  active: ScorableLaptop[],
-  hard: HardStateV3,
-): boolean {
-  void active;
-  void hard;
-  return requirements.some(
-    (r) => r.kind === "hard" && (r.id === "os" || r.id === "refurb" || r.id === "budget" && typeof r.min === "number"),
-  );
 }
 
 function emptyDTO(profile: CanonicalProfile, contradictions: string[], notes: string[]): RecommendationDTO {

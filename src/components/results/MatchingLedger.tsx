@@ -16,9 +16,9 @@ export function MatchingLedger({ relaxed, ledger }: MatchingLedgerProps) {
   const rows = relaxSummary(ledger)
   if (!relaxed || rows.length === 0) return null
   return (
-    <div role="status" className="border border-border bg-card">
+    <div role="status" className="rounded-[8px] border border-border bg-card">
       <div className="border-b border-border px-4 py-3">
-        <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent-warning">
+        <p className="text-sm font-medium text-accent-warning">
           Constraints adjusted
         </p>
         <p className="mt-1 text-sm text-foreground">

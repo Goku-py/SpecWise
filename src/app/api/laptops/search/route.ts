@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { withLogging } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
 import { getClientIP, checkRateLimit } from "@/lib/rate-limit"
+import { pickBestOffer } from "@/lib/catalog-cache"
 import { isSupportedRegion } from "@/lib/regions"
 
 /** Phase 3: trigram similarity floor (uses the GIN index from migration 20260707150000).
@@ -77,9 +78,8 @@ export const GET = withLogging(async (request) => {
     include: {
       prices: {
         where: region ? { region } : undefined,
-        select: { region: true, retailer: true, currency: true, price: true, url: true, affiliateUrl: true },
+        select: { region: true, retailer: true, currency: true, price: true, url: true, affiliateUrl: true, inStock: true, validUntil: true },
         orderBy: { price: "asc" },
-        take: 1,
       },
     },
     orderBy: { isPopular: "desc" },
@@ -88,32 +88,36 @@ export const GET = withLogging(async (request) => {
     take: q && q.length >= 2 ? SEARCH_RESULT_LIMIT : undefined,
   })
 
-  const enriched = laptops.map(l => ({
-    id: l.id,
-    slug: l.slug,
-    brand: l.brand,
-    model: l.model,
-    variant: l.variant,
-    os: l.os,
-    cpuBrand: l.cpuBrand,
-    cpuFamily: l.cpuFamily,
-    cpuCores: l.cpuCores,
-    gpuType: l.gpuType,
-    gpuModel: l.gpuModel,
-    ramAmount: l.ramAmount,
-    storageAmount: l.storageAmount,
-    storageType: l.storageType,
-    displaySize: l.displaySize,
-    displayResolution: l.displayResolution,
-    displayRefreshRate: l.displayRefreshRate,
-    weight: l.weight,
-    batteryLife: l.batteryLife,
-    imageUrl: l.imageUrl,
-    reviewScore: l.reviewScore,
-    isPopular: l.isPopular,
-    price: l.prices[0]?.price ?? null,
-    currency: l.prices[0]?.currency ?? "USD",
-  }))
+  const enriched = laptops.map(l => {
+    const { best, stale } = pickBestOffer(l.prices)
+    return {
+      id: l.id,
+      slug: l.slug,
+      brand: l.brand,
+      model: l.model,
+      variant: l.variant,
+      os: l.os,
+      cpuBrand: l.cpuBrand,
+      cpuFamily: l.cpuFamily,
+      cpuCores: l.cpuCores,
+      gpuType: l.gpuType,
+      gpuModel: l.gpuModel,
+      ramAmount: l.ramAmount,
+      storageAmount: l.storageAmount,
+      storageType: l.storageType,
+      displaySize: l.displaySize,
+      displayResolution: l.displayResolution,
+      displayRefreshRate: l.displayRefreshRate,
+      weight: l.weight,
+      batteryLife: l.batteryLife,
+      imageUrl: l.imageUrl,
+      reviewScore: l.reviewScore,
+      isPopular: l.isPopular,
+      price: best?.price ?? null,
+      priceStale: stale,
+      currency: best?.currency ?? "USD",
+    }
+  })
 
   // findMany with `in` does not preserve similarity order — restore it.
   const order = rankedIds ? new Map(rankedIds.map((id, i) => [id, i])) : null

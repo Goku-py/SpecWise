@@ -33,7 +33,7 @@ export function HowItWorks() {
             <p className="lede mt-5">
               Three steps. No spec-sheet archaeology required.
             </p>
-            <p className="mt-6 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+            <p className="mt-6 font-mono text-xs uppercase tracking-[0.14em] text-muted">
               ~2 min · optional refinement · no account
             </p>
           </div>

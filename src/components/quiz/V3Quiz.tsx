@@ -1,6 +1,6 @@
 /**
- * V3Quiz — entry point for the quiz page. The shell owns layout, navigation,
- * URL step state and submit; the steps live in sibling files.
+ * Guided quiz entry point. The question registry and adapter edit the same
+ * canonical V3 profile consumed by the authoritative recommendation API.
  */
 "use client";
 

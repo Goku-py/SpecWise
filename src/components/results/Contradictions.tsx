@@ -9,7 +9,7 @@ export function Contradictions({ items }: { items: string[] }) {
   if (rows.length === 0) return null
   return (
     <div className="border border-border bg-card px-4 py-3">
-      <h3 className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+      <h3 className="text-sm font-medium text-muted">
         Worth knowing
       </h3>
       <ul className="mt-2 space-y-1.5 border-t border-border pt-2">

@@ -557,3 +557,13 @@ model PsuSpec {
   @@index([wattage])
   @@index([efficiency])
 }
+
+// Independent operational state: failed/unpriced attempts advance the fair queue
+// without making a historical price snapshot look like a successful refresh.
+model PriceSyncState {
+  laptopId   String   @id
+  attemptedAt DateTime
+  succeededAt DateTime?
+
+  @@index([attemptedAt])
+}

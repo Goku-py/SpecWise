@@ -48,7 +48,7 @@ export const getActiveCatalog = unstable_cache(
 
 async function fetchLaptopById(id: string) {
   return prisma.laptop.findUnique({
-    where: { id },
+    where: { id, status: { not: "draft" } },
     include: {
       prices: {
         select: {
@@ -71,7 +71,7 @@ async function fetchLaptopById(id: string) {
 // toggle/seed invalidation busts detail pages too.
 export const getLaptopById = unstable_cache(
   fetchLaptopById,
-  ["laptop-by-id"],
+  ["published-laptop-by-id-v2"],
   {
     tags: [CATALOG_CACHE_TAG],
     revalidate: CATALOG_CACHE_TTL_SECONDS,
@@ -80,7 +80,7 @@ export const getLaptopById = unstable_cache(
 
 async function fetchLaptopBySlug(slug: string) {
   return prisma.laptop.findFirst({
-    where: { slug },
+    where: { slug, status: { not: "draft" } },
     include: {
       prices: {
         select: {
@@ -103,7 +103,7 @@ async function fetchLaptopBySlug(slug: string) {
 // getLaptopById so invalidation keeps both fresh.
 export const getLaptopBySlug = unstable_cache(
   fetchLaptopBySlug,
-  ["laptop-by-slug"],
+  ["published-laptop-by-slug-v2"],
   {
     tags: [CATALOG_CACHE_TAG],
     revalidate: CATALOG_CACHE_TTL_SECONDS,

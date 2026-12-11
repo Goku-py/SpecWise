@@ -17,10 +17,10 @@ export function ExplorerWrapper({ laptop }: { laptop: LaptopDetail }) {
 
   if (!open) {
     return (
-      <div className="border border-border bg-card px-5 py-4">
+      <div className="rounded-[8px] border border-border bg-card p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+            <p className="text-sm font-medium text-muted">
               Interactive exploded view
             </p>
             <p className="mt-1 text-sm text-muted">
@@ -30,7 +30,7 @@ export function ExplorerWrapper({ laptop }: { laptop: LaptopDetail }) {
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="inline-flex min-h-9 items-center rounded-sm border border-border-strong px-3.5 text-xs font-medium text-foreground transition-colors hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="inline-flex min-h-11 items-center rounded-[8px] border border-border-strong px-4 text-sm font-medium text-foreground transition-colors hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             Open 3D explorer
           </button>
@@ -40,7 +40,8 @@ export function ExplorerWrapper({ laptop }: { laptop: LaptopDetail }) {
   }
 
   return (
-    <div className="border border-border bg-card p-4 sm:p-5">
+    <div className="rounded-[8px] border border-border bg-card p-4 sm:p-5">
+      <button type="button" onClick={() => setOpen(false)} className="mb-4 inline-flex min-h-11 items-center text-sm font-medium text-accent hover:underline">Close explorer</button>
       <ExplorerSection laptop={laptop} />
     </div>
   )

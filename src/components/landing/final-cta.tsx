@@ -31,7 +31,7 @@ export function FinalCta() {
                 Browse the catalog
               </Link>
             </div>
-            <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.14em] text-muted lg:text-right">
+            <p className="mt-4 font-mono text-xs uppercase tracking-[0.14em] text-muted lg:text-right">
               Free · no account · no paid placement
             </p>
           </div>

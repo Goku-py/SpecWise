@@ -104,6 +104,7 @@ export interface CatalogLaptop {
   imageUrl: string | null
   reviewScore: number | null
   isPopular: boolean
+  priceStale?: boolean
   price: number | null
   currency: string
 }

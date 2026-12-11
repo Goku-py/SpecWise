@@ -10,8 +10,8 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     // Single theme color; per-scheme chrome is handled by the viewport
     // themeColor array in layout.tsx.
-    background_color: "#F3EFE4",
-    theme_color: "#101110",
+    background_color: "#F1F0EB",
+    theme_color: "#171914",
     // Vector mark only — the new "verified shortlist" icon, no legacy ICO.
     icons: [
       {

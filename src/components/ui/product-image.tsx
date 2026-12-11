@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import Image from "next/image"
+import { Laptop } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { productImageAlt, resolveProductImage } from "@/lib/product-image"
 import { illustrativePhotoFor } from "@/lib/illustrative-images"
@@ -28,17 +29,18 @@ export function ProductImageFallback({
 }) {
   const compact = width < 140 || height < 120
   const photo = illustrativePhotoFor(alt)
+  const [failed, setFailed] = useState(false)
   return (
     <div
       role="img"
-      aria-label={`Illustrative photo for ${alt} — not the exact model`}
+      aria-label={failed ? `Product image unavailable for ${alt}` : `Illustrative photo for ${alt} — not the exact model`}
       style={{ aspectRatio: `${width} / ${height}`, width: `min(100%, ${width}px)` }}
       className={cn(
         "relative flex shrink-0 items-center justify-center overflow-hidden rounded-sm bg-secondary-soft",
         className
       )}
     >
-      <Image
+      {failed ? <Laptop aria-hidden="true" className="size-12 text-muted" strokeWidth={1} /> : <Image
         src={photo}
         alt=""
         aria-hidden
@@ -46,14 +48,15 @@ export function ProductImageFallback({
         priority={priority}
         sizes={compact ? "120px" : `${width}px`}
         className="object-cover"
-      />
+        onError={() => setFailed(true)}
+      />}
       <span
         className={cn(
           "absolute bottom-1.5 left-1.5 border border-border bg-background/90 px-1.5 py-0.5 font-mono uppercase tracking-[0.08em] text-muted",
-          compact ? "text-[7px]" : "text-[9px]"
+          compact ? "text-xs" : "text-xs"
         )}
       >
-        Illustrative
+        {failed ? "Image unavailable" : "Illustrative"}
       </span>
     </div>
   )

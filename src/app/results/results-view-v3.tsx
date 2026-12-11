@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
+import { buttonVariants } from "@/components/ui/button"
+import { compareHref } from "@/lib/compare-select"
 import { readValidated, validateV3Profile, validateV3Results } from "@/lib/storage"
 import { CanonicalProfileSchema } from "@/lib/recommend/v3/validate"
 import type {
@@ -87,9 +89,11 @@ export function ResultsViewV3() {
 
   if (loading) return <LoadingSkeleton />
   if (!dto) return invalid ? <InvalidResult /> : <MissingProfile />
+  // Older saved DTOs can contain the retired fallback's ineligible products.
+  // Never render those as matches, regardless of whether items were persisted.
+  if (dto.exhausted || dto.awaitingUser) return <NoResults awaitingUser notes={dto.notes} />
 
   if (dto.items.length === 0) {
-    if (dto.awaitingUser) return <NoResults awaitingUser />
     if (!dto.relaxed) return <EmptyCatalog />
     return <NoResults awaitingUser={false} />
   }
@@ -100,21 +104,22 @@ export function ResultsViewV3() {
   const budget = binding === "stale" ? null : (profile?.budget ?? null)
 
   return (
-    <div className="mx-auto max-w-[88rem] px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-      <div className="mb-8">
+    <div className="animate-fade-in mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
+      <div className="mb-12 sm:mb-16">
         <Link
           href="/quiz"
-          className="link-rule link-rule-hover mb-5 inline-flex min-h-9 items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted"
+          className="mb-6 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-muted hover:text-accent"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           Refine answers
         </Link>
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
+        <div className="flex flex-wrap items-end justify-between gap-6 pb-8">
           <div>
-            <p className="kicker mb-3">Your matches</p>
-            <h1 className="text-heading text-foreground">The short list.</h1>
+            <p className="kicker mb-5">The hardware field guide / Your matches</p>
+            <h1 className="max-w-4xl text-[clamp(3rem,7vw,6rem)] leading-[0.98] tracking-[-0.055em] text-foreground">A shortlist <span className="font-display italic font-normal">that makes sense.</span></h1>
+            <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted">Start with your best match, then see what the alternatives offer. Every pick comes with its reasons and trade-offs.</p>
           </div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+          <p className="text-sm text-muted">
             {dto.items.length} laptop{dto.items.length > 1 ? "s" : ""} · {dto.region} ·{" "}
             {dto.currency}
           </p>
@@ -126,34 +131,18 @@ export function ResultsViewV3() {
 
       {binding === "stale" && <StaleNotice />}
 
-      {dto.exhausted && (
-        <div role="status" className="mb-6 border border-accent-warning/40 bg-card px-4 py-3">
-          <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-accent-warning">
-            No exact matches
-          </p>
-          <p className="mt-1 text-sm text-foreground">
-            No exact matches for your must-have requirements. Showing the closest
-            options — adjust a hard requirement to see exact matches.
-          </p>
-          {dto.awaitingUser && (
-            <p className="mt-1 text-xs text-muted">
-              Your OS, condition, or minimum-budget requirement was kept as-is. The
-              engine never relaxes those automatically.
-            </p>
-          )}
-        </div>
-      )}
-
       <ResultsHero item={top} rank={1} total={dto.items.length} budget={budget} />
 
+      <div className="mt-16 sm:mt-24"><MoreOptions items={dto.items} budget={budget} /></div>
+      {dto.items.length > 1 && <div className="mt-6 flex justify-center"><Link href={compareHref(dto.items.slice(0, 3).map(item => item.laptopId))} className={buttonVariants({ variant: "outline", size: "lg" })}>Compare your top {Math.min(dto.items.length, 3)} matches</Link></div>}
+
+      <details className="mt-16 border-y border-border py-6 sm:py-8">
+        <summary className="cursor-pointer text-lg font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Go deeper into your best match</summary>
       <div className="mt-8 grid gap-8 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-7">
-          <div className="border border-border bg-card p-5 sm:p-6">
+          <div>
             <div className="mb-5 flex items-baseline justify-between gap-3 border-b border-border pb-3">
               <h2 className="font-serif text-2xl text-foreground">The reasoning</h2>
-              <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-text-tertiary">
-                Engine order
-              </span>
             </div>
             <div className="space-y-6">
               <WhyThisOne item={top} />
@@ -164,22 +153,19 @@ export function ResultsViewV3() {
         </div>
 
         <div className="space-y-4 lg:col-span-5">
-          <h2 className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+          <h2 className="text-sm font-semibold text-muted">
             How we matched you
           </h2>
           <ConfidenceDetails item={top} />
           <MatchingLedger relaxed={dto.relaxed} ledger={dto.relaxationLedger} />
           <Contradictions items={dto.contradictions} />
           <p className="text-xs leading-relaxed text-muted">
-            Scores are relative to this result set. The engine never re-ranks on the
-            client, and nothing here is adjusted for commission.
+            Scores describe fit within this shortlist. Price gaps and missing
+            specifications can reduce confidence in a recommendation.
           </p>
         </div>
       </div>
-
-      <div className="mt-8">
-        <MoreOptions items={dto.items} budget={budget} />
-      </div>
+      </details>
 
       <div className="mt-8 border-t border-border pt-6">
         <ResultsActions profile={profile} />

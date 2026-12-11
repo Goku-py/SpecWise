@@ -1,35 +1,20 @@
-import { WorkloadProvider } from "./workload-context"
+import Link from "next/link"
+import { ArrowRight, ArrowUpRight } from "lucide-react"
 import { Hero } from "./hero"
-import { ResultAnatomy } from "./result-anatomy"
-import { HowItWorks } from "./how-it-works"
-import { Trust } from "./trust"
-import { FinalCta } from "./final-cta"
+import { WORKLOAD_PREFILL_META, buildWorkloadPrefillPath } from "./lib/prefill"
+import { WORKLOAD_IDS } from "@/lib/workloads"
+interface LandingPageProps { stats: { laptopCount: number; priceCount: number; regionCount: number }; regionCode: string; currency: string }
 
-interface LandingPageProps {
-  stats: { laptopCount: number; priceCount: number; regionCount: number }
-  regionCode: string
-  currency: string
-}
-
-/** Server component orchestrator for the landing page. */
 export function LandingPage({ stats, regionCode, currency }: LandingPageProps) {
-  return (
-    <WorkloadProvider>
-      <Hero
-        machineCount={stats.laptopCount}
-        priceCount={stats.priceCount}
-        regionCount={stats.regionCount}
-        region={regionCode}
-        currency={currency}
-      />
-      <ResultAnatomy />
-      <HowItWorks />
-      <Trust
-        laptopCount={stats.laptopCount}
-        priceCount={stats.priceCount}
-        regionCount={stats.regionCount}
-      />
-      <FinalCta />
-    </WorkloadProvider>
-  )
+  return <>
+    <Hero machineCount={stats.laptopCount} priceCount={stats.priceCount} regionCount={stats.regionCount} region={regionCode} currency={currency} />
+    <section id="find-your-use" className="field-container field-section" aria-labelledby="purpose-title">
+      <div className="section-heading"><p className="editorial-label">02 / Start with what you do</p><h2 id="purpose-title" className="editorial-title">There’s a machine<br />for <em className="font-display">your kind of day.</em></h2><p className="section-intro">Your work doesn’t fit in a spec sheet.<br />Your laptop should fit the way you work.</p></div>
+      <div className="work-index">{WORKLOAD_IDS.map((id, i) => { const meta = WORKLOAD_PREFILL_META[id]; return <Link key={id} href={buildWorkloadPrefillPath(id, regionCode, currency)} className="work-index-row"><span className="work-number">{String(i + 1).padStart(2, "0")}</span><h3>{meta.label}</h3><p>{meta.blurb}</p><span className="work-arrow"><ArrowUpRight aria-hidden="true" className="size-6" /></span></Link> })}</div>
+      <p className="mt-5 text-sm text-muted">A starting point, not a box. Add other activities as you go.</p>
+    </section>
+    <section id="methodology" className="process-section" aria-labelledby="process-title"><div className="field-container process-composition"><div className="process-lead"><p className="editorial-label">03 / The process</p><h2 id="process-title" className="editorial-title">From too many<br />tabs to <em className="font-display">a shortlist.</em></h2><p className="mt-6 max-w-sm text-lg leading-relaxed text-muted">A little conversation. A lot less second-guessing.</p><Link href="/methodology" className="editorial-link mt-8">Inside the method <ArrowUpRight className="size-4" /></Link></div><ol className="process-steps">{[{ title: "You do the talking.", text: "A few simple questions about your day, your budget, and the things that matter. One question at a time." }, { title: "We connect the dots.", text: "Your everyday needs become hardware requirements. The catalog is matched to the way you’ll actually use a laptop." }, { title: "The choice is yours.", text: "A clear shortlist, honest trade-offs, and the details behind each pick. Compare your favorites at your own pace." }].map((step, i) => <li key={step.title}><span className="process-number">0{i + 1}</span><div><h3>{step.title}</h3><p>{step.text}</p></div></li>)}</ol></div></section>
+    <section className="field-container field-section" aria-labelledby="clarity-title"><div className="trust-composition"><div className="trust-poster"><span className="editorial-label">The SpecWise principle</span><p>MORE<br />CONTEXT.<br /><em>LESS</em><br />GUESSING.</p><span className="poster-cross" aria-hidden="true">✳</span><span className="editorial-label">Independent thinking / Clearer buying</span></div><div className="trust-copy"><p className="editorial-label">04 / No black box</p><h2 id="clarity-title" className="editorial-title">Good advice<br />shows <em className="font-display">its workings.</em></h2><div className="trust-notes">{[{ title: "Your needs set the order.", text: "Workload, requirements, and value shape your shortlist. There’s no paid placement." }, { title: "A trade-off is part of the story.", text: "Every laptop gives something up. We put those compromises beside the reasons to choose it." }, { title: "Unknown means unknown.", text: "Missing specs, unverified prices, and illustrative imagery stay visible. Always check the exact configuration." }].map((item, i) => <div key={item.title}><span className="editorial-label">0{i + 1}</span><div><h3>{item.title}</h3><p>{item.text}</p></div></div>)}</div><Link href="/about" className="editorial-link mt-6">A little more about us <ArrowRight className="size-4" /></Link></div></div></section>
+    <section className="closing-section"><div className="field-container"><div className="closing-top editorial-label"><span>05 / Your next chapter</span><span>No account. Just a little clarity.</span></div><Link href="/quiz" className="closing-link"><span>Find your<br /><em className="font-display">next machine.</em></span><ArrowUpRight aria-hidden="true" /></Link><div className="closing-bottom"><p>For the things you do.<br />And the things you haven’t tried yet.</p><Link href="/laptops" className="editorial-link">Or explore the index <ArrowUpRight className="size-4" /></Link></div></div></section>
+  </>
 }

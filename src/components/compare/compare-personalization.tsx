@@ -50,7 +50,7 @@ export function selectPersonalization(
   dto: RecommendationDTO | null | undefined,
   state: BindingState,
 ): PersonalizationEntry[] | null {
-  if (state !== "bound" || !dto) return null;
+  if (state !== "bound" || !dto || dto.exhausted || dto.awaitingUser) return null;
   const out: PersonalizationEntry[] = [];
   for (const id of ids) {
     const index = dto.items.findIndex(item => item.laptopId === id);
@@ -139,30 +139,31 @@ export function ComparePersonalization({ ids }: { ids: string[] }) {
       className="mb-8 border border-border bg-card"
     >
       <div className="border-b border-border px-5 py-3">
-        <h2 className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+        <h2 className="text-sm font-medium text-muted">
           How these fit your answers
         </h2>
       </div>
       <div className="grid gap-px bg-border sm:grid-cols-2">
         {entries.map(e => (
           <div key={e.laptopId} className="bg-card p-5">
+            <p className="mb-3 text-base font-semibold">{(() => { const item = snap.dto?.items.find(item => item.laptopId === e.laptopId); return item ? `${item.brand} ${item.model}` : e.laptopId })()}</p>
             <div className="flex items-baseline justify-between gap-2">
               <span className="font-serif text-3xl leading-none text-foreground">
                 {formatScore(e.overall)}
               </span>
-              <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
+              <span className="text-sm font-medium text-muted">
                 Match #{e.rank} of {e.total}
               </span>
             </div>
-            <p className="mt-1 font-mono text-[11px] text-muted">
-              W {formatScore(e.w)} · C {formatScore(e.c)}
-              {e.v != null ? ` · V ${formatScore(e.v)}` : ""}
+            <p className="mt-1 text-sm text-muted">
+              Workload {Math.round(e.w * 100)} · Requirements {Math.round(e.c * 100)}
+              {e.v != null ? ` · Value ${Math.round(e.v * 100)}` : ""}
             </p>
             {e.strengths.length > 0 && (
               <ul className="mt-3 space-y-1.5 border-t border-border pt-3">
                 {e.strengths.slice(0, 2).map(s => (
                   <li key={s.dim} className="text-xs leading-relaxed text-foreground">
-                    <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-accent">
+                    <span className="text-sm font-medium text-accent">
                       {dimLabel(s.dim)}
                     </span>{" "}
                     <span className="text-muted">{s.evidence}</span>
@@ -176,7 +177,7 @@ export function ComparePersonalization({ ids }: { ids: string[] }) {
       <div className="border-t border-border px-5 py-3">
         <Link
           href="/results"
-          className="inline-flex min-h-8 items-center font-mono text-[10px] uppercase tracking-[0.1em] text-accent hover:text-accent-hover"
+          className="inline-flex min-h-8 items-center text-sm font-medium text-accent hover:text-accent-hover"
         >
           Back to results ↗
         </Link>

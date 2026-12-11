@@ -19,10 +19,10 @@ export const GET = withLogging(async (request, rid, { params }: { params: Promis
   }
 
   const laptop = await prisma.laptop.findUnique({
-    where: { id },
+    where: { id, status: { not: "draft" } },
     include: {
       prices: {
-        select: { region: true, retailer: true, currency: true, price: true, url: true, affiliateUrl: true },
+        select: { region: true, retailer: true, currency: true, price: true, url: true, affiliateUrl: true, inStock: true, validUntil: true },
         orderBy: { price: "asc" },
       },
     },

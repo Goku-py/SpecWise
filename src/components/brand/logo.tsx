@@ -50,7 +50,7 @@ export function Wordmark({ className }: { className?: string }) {
   return (
     <span className={cn("inline-flex items-baseline gap-2.5 whitespace-nowrap", className)}>
       <LogoMark size={19} className="translate-y-0.5 text-accent" />
-      <span className="font-serif text-[1.4rem] font-semibold leading-none tracking-tight">SpecWise</span>
+      <span className="text-[1.5rem] font-semibold leading-none tracking-[-0.06em]" style={{ fontFamily: "var(--font-jost), sans-serif" }}>specwise<span className="text-accent">.</span></span>
     </span>
   )
 }

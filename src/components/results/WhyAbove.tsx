@@ -21,7 +21,7 @@ export function WhyAbove({ top, second }: WhyAboveProps) {
   const gap = second ? overallGap(top, second) : null
   return (
     <section aria-label="Why ranked above the next option">
-      <h3 className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+      <h3 className="text-sm font-medium text-muted">
         Against #2
       </h3>
       <div className="mt-3 border-t border-border">
@@ -48,7 +48,7 @@ export function WhyAbove({ top, second }: WhyAboveProps) {
           </div>
         ))}
         {typeof gap === "number" && (
-          <p className="py-2.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
+          <p className="py-2.5 text-sm font-medium text-muted">
             Overall gap · +{gap.toFixed(2)}
           </p>
         )}

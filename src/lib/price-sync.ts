@@ -1,177 +1,102 @@
-/**
- * src/lib/price-sync.ts — server-side PricesAPI client (phase 2c).
- *
- * Extracted verbatim-in-behavior from scripts/fetch-laptops.ts (offline fetch
- * script) so the /api/cron/update-prices route can reuse the exact request
- * shape, seller→region mapping and rounding semantics. The script is NOT
- * edited — it keeps its own copy; this module is the server runtime twin.
- *
- * Differences from the script (documented):
- *   - rate-limit sleep is ~1.1s between countries (cron cadence) instead of the
- *     script's conservative 11s (offline, non-interactive fetch).
- *   - per-call failures are non-fatal: a failed country is skipped; only a
- *     total failure is surfaced via `error` so callers can count it.
- *   - region config is imported from src/lib/regions.ts (single source of
- *     truth) instead of a duplicated constant.
- */
-
+/** Bounded provider search. Only an existing pinned product URL proves identity;
+ * similar product names or a first search result never authorize a price write. */
 import { REGIONS } from "@/lib/regions"
 
-/** Normalized offer, already mapped to a SpecWise region + retailer label. */
 export interface PriceOffer {
   region: string
   retailer: string
   currency: string
-  /** WHOLE currency units (major units), rounded — matches LaptopPrice.price. */
   price: number
-  url: string | null
+  url: string
+  inStock?: boolean
 }
-
-export interface LaptopIdentity {
-  brand: string
-  model: string
-  variant: string | null
-}
-
-export interface OffersResult {
-  offers: PriceOffer[]
-  /**
-   * Non-null when the API was configured but the request failed for every
-   * country (key missing → `error` stays null: that is a documented skip, not
-   * a failure). Callers count this against the run's `errors`.
-   */
-  error: string | null
-}
-
+export interface LaptopIdentity { brand: string; model: string; variant: string | null }
+export interface VerifiedOfferIdentity { region: string; retailer: string; url: string | null }
+export interface OffersResult { offers: PriceOffer[]; error: string | null; rejected?: number }
 export interface FetchOffersOptions {
-  /** Sleep between country calls (default ~1.1s). */
   rateLimitMs?: number
-  /** Per-request timeout (default 95s — PricesAPI cold calls take 30-90s). */
   timeoutMs?: number
+  deadline?: number
+  verifiedOffers?: VerifiedOfferIdentity[]
 }
 
-/** Countries probed, in the same order as the offline script. */
-const COUNTRIES = ["us", "gb", "de", "ca", "au", "in"] as const
-
-function sleep(ms: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, ms))
-}
-
-// ── Seller → region mapping (mirrors scripts/fetch-laptops.ts) ──────────────
-
-function sellerRegion(seller: string, currency: string): string | null {
-  const s = seller.toLowerCase()
-  for (const r of REGIONS) {
-    if (s === "amazon") {
-      return (
-        currency === "INR" ? "IN" :
-        currency === "GBP" ? "GB" :
-        currency === "EUR" ? "DE" :
-        currency === "CAD" ? "CA" :
-        currency === "AUD" ? "AU" :
-        currency === "USD" ? "US" : null
-      )
+/** Keep identity-bearing query parameters; remove only known tracking fields. */
+export function productUrlIdentity(value: unknown): string | null {
+  if (typeof value !== "string") return null
+  try {
+    const url = new URL(value)
+    if (url.protocol !== "https:" || url.username || url.password) return null
+    if (url.pathname === "/" || /\/(?:search|s|browse)\/?$/i.test(url.pathname)) return null
+    url.hash = ""
+    for (const key of [...url.searchParams.keys()]) {
+      if (/^(?:utm_.+|tag|ref|ref_|affiliate|affid)$/i.test(key)) url.searchParams.delete(key)
     }
-    if (r.retailers.some(ret => ret.toLowerCase() === s)) return r.code
-  }
-  return null
+    url.searchParams.sort()
+    url.pathname = url.pathname.replace(/\/+$/, "")
+    return url.toString()
+  } catch { return null }
 }
 
-function regionForCurrency(currency: string): string | null {
-  return REGIONS.find(r => r.currency === currency)?.code ?? null
+interface RawOffer { seller?: unknown; price?: unknown; currency?: unknown; url?: unknown; in_stock?: unknown; inStock?: unknown }
+
+/** Pure boundary: an offer must match retailer, region, currency and pinned URL. */
+export function verifiedPriceOffer(raw: RawOffer, country: string, known: VerifiedOfferIdentity[]): PriceOffer | null {
+  if (typeof raw.seller !== "string" || typeof raw.currency !== "string" || typeof raw.price !== "number") return null
+  if (!Number.isFinite(raw.price) || raw.price <= 0 || raw.price > 100_000_000) return null
+  const roundedPrice = Math.round(raw.price)
+  if (roundedPrice < 1) return null
+  const region = REGIONS.find(r => r.code === country.toUpperCase())
+  if (!region || raw.currency.toUpperCase() !== region.currency) return null
+  const retailer = region.retailers.find(r => r.toLowerCase() === (raw.seller as string).toLowerCase())
+  const identity = productUrlIdentity(raw.url)
+  if (!retailer || !identity || !known.some(k => k.region === region.code && k.retailer.toLowerCase() === retailer.toLowerCase() && productUrlIdentity(k.url) === identity)) return null
+  const stock = typeof raw.inStock === "boolean" ? raw.inStock : typeof raw.in_stock === "boolean" ? raw.in_stock : undefined
+  return { region: region.code, retailer, currency: region.currency, price: roundedPrice, url: raw.url as string, ...(stock !== undefined ? { inStock: stock } : {}) }
 }
 
-// ── PricesAPI search (same endpoint + shape as the offline script) ─────────
-
-interface RawOffer {
-  seller: string
-  price: number
-  currency: string
-  url?: string | null
-}
-
-async function searchPricesAPI(
-  query: string,
-  country: string,
-  timeoutMs: number
-): Promise<RawOffer[] | null> {
-  const apiKey = process.env.PRICESAPI_API_KEY
-  if (!apiKey) return null
-
-  const url = `https://api.pricesapi.io/api/v1/products/search?q=${encodeURIComponent(query)}&country=${country}&limit=3&offers_limit=5`
-  const res = await fetch(url, {
-    headers: { Authorization: `Bearer ${apiKey}` },
-    signal: AbortSignal.timeout(timeoutMs),
-  })
-  if (!res.ok) return null // 404 = "no offers", other codes = "skip country"
-  const json = (await res.json()) as { data?: { products?: Array<{ offers?: RawOffer[] }> } }
-  const products = json?.data?.products ?? []
-  if (products.length === 0) return null
-  const offers = products[0].offers ?? []
-  return offers.map(o => ({ seller: o.seller, price: o.price, currency: o.currency, url: o.url ?? null }))
-}
-
-/**
- * Fetches + normalizes offers for one laptop across all probe countries.
- * Never throws: per-country failures are skipped; a fully failed run is
- * surfaced via `error`. Returns an empty offer list when PRICESAPI_API_KEY is
- * not configured (documented skip — mirroring the offline script).
- */
-export async function fetchOffersForLaptop(
-  laptop: LaptopIdentity,
-  opts: FetchOffersOptions = {}
-): Promise<OffersResult> {
-  if (!process.env.PRICESAPI_API_KEY) {
-    return { offers: [], error: null }
-  }
-
+export async function fetchOffersForLaptop(laptop: LaptopIdentity, opts: FetchOffersOptions = {}): Promise<OffersResult> {
+  const key = process.env.PRICESAPI_API_KEY
+  if (!key) return { offers: [], error: null }
+  const known = opts.verifiedOffers ?? []
+  const countries = [...new Set(known.filter(k => productUrlIdentity(k.url)).map(k => k.region.toLowerCase()))]
+  if (!countries.length) return { offers: [], error: null, rejected: 0 }
   const query = [laptop.brand, laptop.model, laptop.variant].filter(Boolean).join(" ")
-  const rateLimitMs = opts.rateLimitMs ?? 1100
-  const timeoutMs = opts.timeoutMs ?? 95000
-
+  const deadline = opts.deadline ?? Date.now() + 20_000
   const offers: PriceOffer[] = []
-  let countryFailures = 0
-
-  for (const [index, country] of COUNTRIES.entries()) {
-    if (index > 0) await sleep(rateLimitMs)
+  let failures = 0
+  let attempted = 0
+  let rejected = 0
+  for (const country of countries) {
+    if (Date.now() >= deadline) break
+    if (attempted && opts.rateLimitMs) await new Promise(resolve => setTimeout(resolve, Math.min(opts.rateLimitMs!, Math.max(0, deadline - Date.now()))))
+    const remaining = deadline - Date.now()
+    if (remaining <= 0) break
+    attempted++
     try {
-      const raw = await searchPricesAPI(query, country, timeoutMs)
-      if (!raw) {
-        countryFailures++
-        continue
+      const url = `https://api.pricesapi.io/api/v1/products/search?q=${encodeURIComponent(query)}&country=${country}&limit=3&offers_limit=5`
+      const response = await fetch(url, { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(Math.max(1, Math.min(opts.timeoutMs ?? 3000, remaining))) })
+      if (!response.ok) { failures++; continue }
+      const body = await response.json() as { data?: { products?: Array<{ offers?: RawOffer[] }> } }
+      const products = body?.data?.products
+      if (!Array.isArray(products)) { failures++; continue }
+      for (const product of products) {
+        if (!Array.isArray(product?.offers)) continue
+        for (const raw of product.offers) {
+          if (!raw || typeof raw !== "object") { rejected++; continue }
+          const offer = verifiedPriceOffer(raw, country, known)
+          if (offer) offers.push(offer)
+          else rejected++
+        }
       }
-      for (const offer of raw) {
-        const region =
-          offer.seller.toLowerCase() === "amazon"
-            ? regionForCurrency(offer.currency) ?? country.toUpperCase()
-            : sellerRegion(offer.seller, offer.currency) ?? regionForCurrency(offer.currency) ?? country.toUpperCase()
-
-        // Map the seller to the region's configured retailer label ("Amazon",
-        // "JB Hi-Fi", …) so it can match existing LaptopPrice rows; unknown
-        // sellers keep their raw name and simply won't match any row.
-        const regionConfig = REGIONS.find(r => r.code === region)
-        const retailer =
-          regionConfig?.retailers.find(r => r.toLowerCase() === offer.seller.toLowerCase()) ??
-          offer.seller
-
-        offers.push({
-          region,
-          retailer,
-          currency: offer.currency.toUpperCase(),
-          price: Math.round(offer.price),
-          url: offer.url ?? null,
-        })
-      }
-    } catch {
-      // fetch threw (network/timeout/parse) — non-fatal, skip this country.
-      countryFailures++
-    }
+    } catch { failures++ }
   }
-
-  const totalFailure =
-    countryFailures === COUNTRIES.length && offers.length === 0
-      ? "PricesAPI request failed for all countries"
-      : null
-
-  return { offers, error: totalFailure }
+  // Duplicate offers never apply in provider order: preserve the lowest verified
+  // price for a retailer while keeping the exact same pinned identity.
+  const unique = new Map<string, PriceOffer>()
+  for (const offer of offers) {
+    const id = `${offer.region}|${offer.retailer}`
+    const previous = unique.get(id)
+    if (!previous || offer.price < previous.price) unique.set(id, offer)
+  }
+  return { offers: [...unique.values()], rejected, error: attempted > 0 && failures === attempted ? "Price provider unavailable" : null }
 }

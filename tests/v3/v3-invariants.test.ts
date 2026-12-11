@@ -256,3 +256,30 @@ describe("explanation deltas agree with scoring", () => {
     }
   });
 });
+
+
+describe("exhausted eligibility never becomes a violating shortlist", () => {
+  const provenance = { source: "quick" as const, reason: "Required by the visitor" };
+  it.each([
+    { id: "os", kind: "hard", min: "macos", importance: 3, provenance, userMust: true },
+    { id: "refurb", kind: "hard", min: "new-only", importance: 3, provenance, userMust: true },
+    { id: "budget", kind: "hard", min: 2000, importance: 3, provenance, userMust: true },
+  ] as import("@/lib/recommend/v3/types").Requirement[])("returns no match for immutable $id", requirement => {
+    const result = runV3([lap({ isRefurbished: true, price: 1000, os: "windows" })], prof({ requirements: [requirement] }));
+    expect(result.exhausted).toBe(true);
+    expect(result.awaitingUser).toBe(true);
+    expect(result.items).toEqual([]);
+  });
+});
+
+
+describe("OS eligibility uses real catalog OS families", () => {
+  it("accepts Windows editions while excluding a different OS family", () => {
+    const profile = prof({ requirements: [{ id: "os", kind: "hard", min: "windows", importance: 3, provenance: { source: "quick", reason: "Required apps" }, userMust: true }] });
+    const windows = lap({ os: "Windows 11 Home" });
+    const mac = lap({ os: "macOS" });
+    const result = runV3([windows, mac], profile);
+    expect(result.items.map(item => item.laptopId)).toEqual([windows.id]);
+    expect(result.exhausted).toBe(false);
+  });
+});

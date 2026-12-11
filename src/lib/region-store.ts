@@ -86,7 +86,12 @@ export async function setClientRegion(code: string): Promise<boolean> {
     await setRegion(code);
     // The action can resolve while the browser silently refuses the cookie.
     if (typeof document === "undefined") return true;
-    return readCookieCode() === code;
+    if (readCookieCode() === code) return true;
+    if (currentCode === code) {
+      currentCode = previous;
+      notifyAll();
+    }
+    return false;
   } catch {
     // A newer change already owns the optimistic state; don't clobber it.
     if (code !== currentCode) return false;

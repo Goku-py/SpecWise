@@ -7,6 +7,7 @@ import {
   SETTINGS_VERSION,
   buildExportPayload,
   clearSettings,
+  clearSavedData,
   parseSettings,
   readSettings,
   writeSettings,
@@ -26,6 +27,20 @@ function createBackend(initial: Record<string, string> = {}) {
   }
   return { backend, store }
 }
+
+describe("clearSavedData", () => {
+  it("removes only the requested values and verifies that they are gone", () => {
+    const { backend, store } = createBackend({ draft: "answers", results: "matches", theme: "dark" })
+    expect(clearSavedData(["draft", "results"], backend)).toBe(true)
+    expect([...store.entries()]).toEqual([["theme", "dark"]])
+  })
+  it("reports blocked and silently ignored removals without claiming success", () => {
+    expect(clearSavedData(["draft"], null)).toBe(false)
+    const { backend } = createBackend({ draft: "answers" })
+    expect(clearSavedData(["draft"], { ...backend, removeItem() {} })).toBe(false)
+    expect(clearSavedData(["draft"], { ...backend, removeItem() { throw new Error("blocked") } })).toBe(false)
+  })
+})
 
 describe("readSettings", () => {
   it("returns defaults when storage is absent or empty", () => {

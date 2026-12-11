@@ -9,6 +9,7 @@ import { usePersonalizationSnapshot } from "@/components/compare/compare-persona
 import { compareHref } from "@/lib/compare-select";
 import type { CanonicalProfile } from "@/lib/recommend/v3/types";
 import { buttonVariants } from "@/components/ui/button";
+import { QUIZ_DRAFT_KEY } from "@/lib/quiz-flow";
 
 /**
  * Result actions: Change my priorities (/quiz — answers restore via the
@@ -21,6 +22,7 @@ import { buttonVariants } from "@/components/ui/button";
  */
 export function ResultsActions({ profile }: { profile: CanonicalProfile | null }) {
   const [copied, setCopied] = useState(false);
+  const [manualLink, setManualLink] = useState("");
   // Compare entry reads the stored DTO via the shared subscription (ids only
   // — engine order is never re-sorted here). SSR/hydration see no link.
   const snap = usePersonalizationSnapshot();
@@ -34,30 +36,31 @@ export function ResultsActions({ profile }: { profile: CanonicalProfile | null }
     const url = `${window.location.origin}${buildV3SharePath(profile)}`;
     try {
       await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setManualLink("");
     } catch {
       // Clipboard API unavailable (permissions/insecure context) — fallback.
       const ta = document.createElement("textarea");
       ta.value = url;
       document.body.appendChild(ta);
       ta.select();
-      try {
-        document.execCommand("copy");
-      } catch {
-        // Best-effort only; the link stays visible via Change my priorities.
-      }
+      let copied = false;
+      try { copied = document.execCommand("copy"); } catch { /* Show a selectable link below. */ }
       document.body.removeChild(ta);
+      setCopied(copied);
+      setManualLink(copied ? "" : url);
     }
-    setCopied(true);
   }
 
   function startOver() {
     removeStored(StorageKey.V3Results);
     removeStored(StorageKey.V3Profile);
     removeStored(StorageKey.Binding);
+    removeStored(QUIZ_DRAFT_KEY);
   }
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-3">
       <Link href="/quiz" className={buttonVariants()}>
         Change priorities
       </Link>
@@ -85,6 +88,7 @@ export function ResultsActions({ profile }: { profile: CanonicalProfile | null }
       >
         Start over
       </Link>
+      {manualLink && <label className="w-full text-sm text-muted">Copy your answers link<input readOnly value={manualLink} onFocus={event => event.currentTarget.select()} className="mt-2 block min-h-12 w-full rounded-[8px] border border-border bg-card px-4 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" /></label>}
     </div>
   );
 }

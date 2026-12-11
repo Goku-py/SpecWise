@@ -29,7 +29,7 @@ export function DetailMatchStrip({ laptopId }: { laptopId: string }) {
       className="mb-8 border border-border bg-card"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-4 py-3">
-        <h2 className="font-mono text-[10px] uppercase tracking-[0.14em] text-accent">
+        <h2 className="text-sm font-medium text-accent">
           From your results · Match #{entry.rank} of {entry.total}
         </h2>
         <span className="font-serif text-2xl text-foreground">
@@ -41,7 +41,7 @@ export function DetailMatchStrip({ laptopId }: { laptopId: string }) {
           <ul className="space-y-1">
             {entry.strengths.slice(0, 2).map(s => (
               <li key={s.dim} className="text-xs leading-relaxed text-foreground">
-                <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-accent">
+                <span className="text-sm font-medium text-accent">
                   {dimLabel(s.dim)}
                 </span>{" "}
                 <span className="text-muted">{s.evidence}</span>
@@ -51,7 +51,7 @@ export function DetailMatchStrip({ laptopId }: { laptopId: string }) {
         )}
         <Link
           href="/results"
-          className="mt-2 inline-flex min-h-8 items-center font-mono text-[10px] uppercase tracking-[0.1em] text-accent hover:text-accent-hover"
+          className="mt-2 inline-flex min-h-8 items-center text-sm font-medium text-accent hover:text-accent-hover"
         >
           Back to results ↗
         </Link>

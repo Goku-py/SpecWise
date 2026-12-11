@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma"
 import { invalidateCatalogCache } from "@/lib/catalog-cache"
 import { isAllowedProductImageUrl } from "@/lib/product-image"
 import { slugify, uniqueSlug, deterministicLaptopId } from "@/lib/slug"
+import { laptopNumberSchema } from "@/lib/laptop-fields"
 import type { LaptopFormValues } from "@/lib/laptop-fields"
 import type { Laptop, LaptopPrice, Status, Prisma } from "@/generated/prisma/client"
 
@@ -75,10 +76,9 @@ export function validateLaptopPatch(body: unknown): { data: LaptopPatchData; err
         data[key] = value
       }
     } else if ((LAPTOP_EDITABLE_FIELDS.number as readonly string[]).includes(key)) {
-      if (typeof value !== "number" || !Number.isFinite(value)) {
-        return { data: {}, error: `Field ${key} must be a number` }
-      }
-      data[key] = value
+      const parsed = laptopNumberSchema(key).safeParse(value)
+      if (!parsed.success) return { data: {}, error: `Field ${key}: ${parsed.error.issues[0]?.message ?? "Invalid number"}` }
+      data[key] = parsed.data
     } else if ((LAPTOP_EDITABLE_FIELDS.boolean as readonly string[]).includes(key)) {
       if (typeof value !== "boolean") return { data: {}, error: `Field ${key} must be a boolean` }
       data[key] = value
@@ -135,6 +135,8 @@ export interface PriceWrite {
   currency: string
   url?: string | null
   affiliateUrl?: string | null
+  inStock?: boolean
+  validUntil?: Date | null
 }
 
 export interface ImportLaptopItem {
@@ -296,6 +298,8 @@ function priceData(p: Omit<PriceWrite, "laptopId">) {
     currency: p.currency,
     url: p.url ?? null,
     affiliateUrl: p.affiliateUrl ?? null,
+    ...(p.inStock !== undefined ? { inStock: p.inStock } : {}),
+    ...(p.validUntil !== undefined ? { validUntil: p.validUntil } : {}),
   }
 }
 
@@ -407,7 +411,7 @@ export async function setLaptopStatus(id: string, status: Status): Promise<Catal
  * Mostly useful for one-off corrections; bulk imports should use
  * createLaptopWithPrices / importLaptops for transactionality.
  */
-export async function upsertLaptopPrice(p: PriceWrite): Promise<PriceWriteResult> {
+export async function upsertLaptopPrice(p: PriceWrite, opts: { revalidate?: boolean } = {}): Promise<PriceWriteResult> {
   try {
     const price = await prisma.laptopPrice.upsert({
       where: {
@@ -416,7 +420,7 @@ export async function upsertLaptopPrice(p: PriceWrite): Promise<PriceWriteResult
       update: priceData(p),
       create: { laptopId: p.laptopId, ...priceData(p) },
     })
-    invalidateAfterWrite()
+    if (opts.revalidate !== false) invalidateAfterWrite()
     return { ok: true, price }
   } catch (err) {
     return { ok: false, ...mapWriteError(err) }

@@ -9,6 +9,8 @@ import {
   type CompareTableColumn,
 } from "@/components/compare/compare-table"
 import { ComparePersonalization } from "@/components/compare/compare-personalization"
+import { ComparePicker } from "@/components/compare/compare-picker"
+import { offerAvailability, offerState } from "@/components/product/offer-state"
 import { canonicalComparisonPath } from "@/lib/compare-pairs"
 import { isAllowedProductImageUrl } from "@/lib/product-image"
 import { getRegionFromCookies } from "@/lib/region"
@@ -181,15 +183,13 @@ function productNode(l: LaptopDetail, region: string): ProductNode {
     description: `Specs: ${specSummary(l)}.`,
     url: new URL(`/laptops/${l.slug ?? encodeURIComponent(l.id)}`, BASE_URL).toString(),
     ...(isAllowedProductImageUrl(l.imageUrl) ? { image: l.imageUrl } : {}),
-    ...(best
+    ...(best && (l as LaptopDetail & { status?: string }).status !== "archived" && offerAvailability(best)
       ? {
           offers: {
             "@type": "Offer",
             priceCurrency: best.currency,
             price: best.price,
-            availability: best.inStock
-              ? "https://schema.org/InStock"
-              : "https://schema.org/OutOfStock",
+            availability: offerAvailability(best)!,
           },
         }
       : {}),
@@ -278,13 +278,13 @@ export default async function CompareSlugsPage({ params }: ComparePageProps) {
       detailHref: `/laptops/${l.slug ?? encodeURIComponent(l.id)}`,
       priceLabel: priceLabel(entry?.best ?? null),
       priceStale: entry?.stale ?? false,
-      buyHref: entry?.best?.affiliateUrl ?? entry?.best?.url ?? null,
+      buyHref: entry?.best && offerState(entry.best) === "current" && (l as LaptopDetail & { status?: string }).status !== "archived" ? entry.best.affiliateUrl ?? entry.best.url ?? null : null,
     }
   })
   const { rows, hiddenCount } = visibleCompareRows(laptops)
 
   return (
-    <div className="mx-auto max-w-[88rem] px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: stringifyJsonLd(jsonLd) }}
@@ -292,16 +292,16 @@ export default async function CompareSlugsPage({ params }: ComparePageProps) {
 
       <Link
         href="/laptops"
-        className="link-rule link-rule-hover mb-6 inline-flex min-h-9 items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted"
+        className="mb-6 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-muted hover:text-accent"
       >
         <ArrowLeft className="h-3.5 w-3.5" /> Back to catalog
       </Link>
 
       <header className="mb-8 border-b border-border pb-6">
-        <p className="kicker mb-3">Head to head</p>
-        <h1 className="text-heading text-foreground">
+        <p className="kicker mb-5">The hardware field guide / Head to head</p>
+        <h1 className="max-w-5xl text-[clamp(2.5rem,5vw,4.5rem)] leading-[1.05] tracking-[-0.045em] text-foreground">
           {a.brand} {cleanModelName(a.model)}{" "}
-          <span className="font-sans text-lg text-muted">vs</span>{" "}
+          <span className="font-display text-4xl italic font-normal text-accent">vs</span>{" "}
           {b.brand} {cleanModelName(b.model)}
         </h1>
       </header>
@@ -309,10 +309,10 @@ export default async function CompareSlugsPage({ params }: ComparePageProps) {
       {/* GEO summary — factual 2-sentence block for AI answer engines */}
       <section
         aria-label="Quick comparison summary"
-        className="mb-8 border border-border bg-card"
+        className="mb-8 overflow-hidden rounded-[8px] border border-border bg-card"
       >
         <div className="border-b border-border px-5 py-3">
-          <h2 className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+          <h2 className="text-base font-semibold">
             Quick comparison
           </h2>
         </div>
@@ -320,6 +320,7 @@ export default async function CompareSlugsPage({ params }: ComparePageProps) {
       </section>
 
       {/* Stored personalization (bound results only, display-only) */}
+      <ComparePicker ids={laptops.map(l => l.id)} region={region.code} />
       <ComparePersonalization ids={laptops.map(l => l.id)} />
 
       {/* Shared comparison table (same rows as /compare) */}

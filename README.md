@@ -3,41 +3,44 @@
 Match your workload to a laptop you can actually understand. No paid placement.
 No spec-sheet archaeology.
 
-![SpecWise homepage](docs/screenshots/homepage.png)
-
-*The current SpecWise homepage: light-first paper and ink, the verified-shortlist mark, live catalog counts and plain-language starting points.*
+The December 2026 rebuild introduces a guided quiz, interactive laptop study,
+regional catalog filters and a consistent design across the public and admin pages.
+See the [approved plan](docs/specs/website-rebuild-2026-12-11.md) and
+[delivery and verification report](docs/reports/WEBSITE-REBUILD-2026-12-11.md).
 
 ---
 
 ## Design
 
-A light-first, editorial recommendation site: warm paper surfaces, ink text, one
-ultramarine signal colour and flat, hairline-ruled panels. Product names are
+A hardware field guide with off-white surfaces, ink text, a rust accent,
+acid-green highlights, open ruled layouts and a matched dark theme. Product names are
 cleaned of SKU codes and paired with a plain-purpose label; detail pages show
 configurations as “16GB memory · 512GB storage” instead of raw SKU strings.
 
-- **Typography:** Source Sans 3 for the interface and Jost for laptop details.
+- **Typography:** Source Sans 3 for body text, Jost for display headings, Georgia for italic editorial accents, and system monospace for compact labels.
   Both are self-hosted through `next/font` (SIL Open Font License).
 - **Logo:** the “verified shortlist” mark — two spec rules and a check.
 - **Catalog:** 349 active configurations (221 priced, 128 spec-only). Cards show
   a human name and a purpose label such as “Work laptop” or “Gaming laptop”.
 - **Imagery:** licensed illustrative photography, clearly labelled. No retailer
   scraping and no fake product renders.
-- **Modes:** light is the base theme; dark is a full variant.
+- **Modes:** light and dark follow the saved or system preference.
+- **Motion:** answer feedback, directional question transitions and entrance
+  reveals respect both system and device-local reduced-motion preferences.
 
 ## Features
 
 | Feature | Description |
 |---|---|
-| V3 quiz | Quick flow (workload → budget → priorities → must-haves) plus Advanced refinement, both editing one canonical profile in `src/store/useV3QuizStore.ts`. The browser never scores. |
+| Guided quiz | One question at a time with relevant follow-ups, local budget presets, optional exact specifications, editable review, history and versioned draft recovery. `src/lib/quiz-flow.ts` maps answers into one canonical profile; the browser never scores. |
 | Server-authoritative W/C/V engine | `src/lib/recommend/v3/` turns the profile into typed requirements, scores workload fit, constraint fit and pool-relative value, applies confidence, then returns a frozen `RecommendationDTO` from `POST /api/quiz`. Auto-relaxation is bounded to three steps and never relaxes OS, refurbished or minimum-budget constraints. |
 | Results explanation | `/results` renders the returned DTO unchanged: why this laptop, what it beats the runner-up on, trade-offs, confidence factors, requirement ledger and contradictions. No client-side re-ranking. |
 | Human-readable catalog | 349 active configurations. Model names are stripped of SKU suffixes and paired with a plain-purpose label; raw configurations are shown as “14-inch · 16GB memory · 512GB storage”. |
 | Region pricing | Six regions — US, IN, GB, DE, CA, AU. `src/proxy.ts` derives the region from geo headers into a `region` cookie; manual selection always wins. Pages, quiz and APIs read the same cookie. |
-| Browse, detail, compare | Searchable catalog, laptop detail pages with specs and retailer offers, and side-by-side comparison (pair pages plus a selection tool). |
+| Browse, detail, compare | URL-backed search, brand/OS/budget/spec filters and sorting; persistent session comparison tray; product details with stock/expiry labels; aligned comparison and product search. |
 | Honest missing data | 128 imported models have specs but no verified price or product image. They show “Price unavailable” and a labelled illustrative photo rather than fabricated data. |
 | Admin | Key-protected `/admin` list, create/edit forms, and import/revalidate API routes. |
-| Price sync | `GET /api/cron/update-prices`, scheduled in `vercel.json` and protected by `CRON_SECRET`, refreshes retailer prices when a PricesAPI key is configured. |
+| Price sync | Key-protected scheduled endpoint with a persistent fair queue, bounded requests and pinned product URL verification. Requires the additive PriceSyncState migration. Daily scheduling does not guarantee every price is refreshed daily. |
 | Accessibility | Reduced-motion support, semantic landmarks, skip link, labelled quiz controls and radiogroups, live result announcements, and a 44px mobile menu target. |
 
 ---
@@ -73,7 +76,7 @@ scripts/          Catalog generation, image fetch, DB validation
 tests/            API integration and Playwright end-to-end suites
 ```
 
-**Recommendation engine** — `src/lib/recommend/v3/engine.ts` runs eligibility → W/C/V/K → final score → deterministic ranking → explanation DTO. `scoring.ts` holds the weights and formulas, `requirements.ts` builds typed requirements from the profile, and `interpret.ts` produces the pre-submit review summary. `src/lib/scoring.ts` and `src/lib/decomposition.ts` no longer exist; there is no client-side scorer.
+**Recommendation engine** — `src/lib/recommend/v3/engine.ts` runs eligibility → W/C/V/K → final score → deterministic ranking → explanation DTO. `scoring.ts` holds the weights and formulas, `requirements.ts` builds typed requirements from the profile, and `interpret.ts` produces the pre-submit review summary. Exhausted eligibility returns a constraint-revision state instead of ranking ineligible laptops. OS-family normalization treats Windows editions consistently. There is no client-side scorer.
 
 **Results presentation** — `src/lib/results-presentation.ts` is a pure, JSX-free mapping from the DTO to display strings. It never re-ranks or rewords engine output.
 
@@ -121,7 +124,15 @@ npm run dev
 | `UNSPLASH_ACCESS_KEY` | Optional | Product images in `scripts/fetch-images.ts` |
 | `TECHSPECS_API_ID` / `TECHSPECS_API_KEY` | Optional | Full spec fetch in `scripts/fetch-laptops.ts` |
 
-Pool tuning (`POSTGRES_POOL_*`), cache TTL (`CATALOG_CACHE_TTL_SECONDS`) and price-sync batching (`PRICE_SYNC_BATCH`, `PRICE_SYNC_APPLY`) are documented inline in `.env.example`.
+Pool tuning, cache TTL and price-sync batching/concurrency/budget are documented
+inline in `.env.example`. Price sync only refreshes existing verified product URLs;
+it does not import arbitrary search results. The existing price schema stores
+whole major currency units, so provider prices are rounded to that precision.
+
+For an already running local QA server, set `E2E_BASE_URL` and
+`E2E_EXTERNAL_SERVER=1` before `npm run test:e2e`. The guided quiz scenarios mock
+recommendation responses; catalog/detail/region scenarios require a readable
+seeded database. Run mutation-based API suites only against an identified QA database.
 
 ---
 

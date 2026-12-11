@@ -1,3 +1,4 @@
+import { ContentPage } from "@/components/layout/content-page"
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
@@ -8,10 +9,10 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <article className="prose-manual mx-auto max-w-3xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+    <ContentPage>
       <p className="kicker mb-4">Terms / Plain English</p>
       <h1 className="text-foreground">Terms of Use</h1>
-      <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+      <p className="mt-3 font-mono text-xs uppercase tracking-[0.12em] text-muted">
         Last updated: August 2026
       </p>
 
@@ -62,6 +63,6 @@ export default function TermsPage() {
           .
         </p>
       </section>
-    </article>
+    </ContentPage>
   )
 }

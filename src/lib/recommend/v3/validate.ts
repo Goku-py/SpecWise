@@ -4,6 +4,10 @@
  */
 import { z } from "zod";
 import { WORKLOAD_IDS } from "./types";
+import { getRegion, REGIONS, REGION_CODES } from "../../regions";
+
+const supportedRegion = z.enum(REGION_CODES as [string, ...string[]]);
+const supportedCurrency = z.enum([...new Set(REGIONS.map(r => r.currency))] as [string, ...string[]]);
 
 const workloadSelection = z.object({
   id: z.enum(WORKLOAD_IDS),
@@ -34,20 +38,28 @@ const requirement = z.object({
 
 export const CanonicalProfileSchema = z.object({
   schemaVersion: z.literal("v3"),
-  region: z.string().min(2).max(8).default("US"),
-  currency: z.string().min(2).max(8).default("USD"),
+  region: supportedRegion.default("US"),
+  currency: supportedCurrency.default("USD"),
   workloads: z.array(workloadSelection).min(1).max(6),
   budget: z.object({
     min: z.number().min(0).max(10_000_000).nullable().default(null),
     max: z.number().min(0).max(10_000_000).nullable().default(null),
     noMax: z.boolean().default(false),
-    currency: z.string().min(2).max(8).default("USD"),
+    currency: supportedCurrency.default("USD"),
   }).refine(
     (b) => b.min == null || b.max == null || b.min <= b.max,
     { message: "budget.min must be ≤ budget.max" },
   ),
   priorities: z.array(z.enum(["speed", "battery", "carry", "screen", "build", "value"])).max(2).default([]),
   requirements: z.array(requirement).max(40).default([]),
+}).superRefine((profile, ctx) => {
+  const currency = getRegion(profile.region).currency;
+  if (profile.currency !== currency) {
+    ctx.addIssue({ code: "custom", path: ["currency"], message: `Currency must be ${currency} for ${profile.region}. Confirm your budget in the shopping region's currency.` });
+  }
+  if (profile.budget.currency !== currency) {
+    ctx.addIssue({ code: "custom", path: ["budget", "currency"], message: `Budget currency must be ${currency} for ${profile.region}.` });
+  }
 });
 
 export type CanonicalProfileInput = z.infer<typeof CanonicalProfileSchema>;

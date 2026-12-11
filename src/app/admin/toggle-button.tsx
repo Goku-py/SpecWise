@@ -22,15 +22,17 @@ export function ToggleStatusButton({ id, status }: ToggleStatusButtonProps) {
           const result = await toggleLaptopStatus(id, status)
           if (!result.ok) setError(result.error ?? "Failed")
         })}
-        className={`rounded-sm border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] ${
+        aria-label={`${active ? "Archive" : "Publish"} laptop ${id}`}
+        title={active ? "Archive this listing" : "Publish this listing"}
+        className={`min-h-11 rounded-full border px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
           active
             ? "border-accent/40 bg-secondary text-accent"
             : "border-border bg-card text-muted"
         }`}
       >
-        {pending ? "..." : active ? "Active" : "Archived"}
+        {pending ? "Updating…" : active ? "Active" : status === "draft" ? "Draft" : "Archived"}
       </button>
-      {error && <p className="mt-1 text-xs text-accent-danger">{error}</p>}
+      {error && <p role="alert" className="mt-1 text-sm text-accent-danger">{error}</p>}
     </div>
   )
 }

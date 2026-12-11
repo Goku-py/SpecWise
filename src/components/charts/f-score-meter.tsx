@@ -27,14 +27,14 @@ export function FScoreMeter({ score, label = "Overall", animate = true }: FScore
     >
       <div className="flex items-baseline justify-between gap-2">
         <span className="font-serif text-4xl leading-none text-foreground">{displayed}</span>
-        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+        <span className="font-mono text-xs uppercase tracking-[0.14em] text-muted">
           / 100
         </span>
       </div>
       <div className="mt-3 h-px w-full bg-border" aria-hidden="true">
         <div className="h-px bg-accent" style={{ width: `${clamped}%` }} />
       </div>
-      <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.14em] text-muted">{label}</p>
+      <p className="mt-2 font-mono text-xs uppercase tracking-[0.14em] text-muted">{label}</p>
     </div>
   )
 }

@@ -1,4 +1,6 @@
 "use client"
+import { QUIZ_DRAFT_KEY } from "@/lib/quiz-flow"
+
 
 import { useRef, useState } from "react"
 import { useRouter } from "next/navigation"
@@ -10,11 +12,13 @@ import { resetThemePreference } from "@/components/theme/theme-provider"
 import { cn } from "@/lib/utils"
 import { REGIONS, type RegionConfig } from "@/lib/regions"
 import { setClientRegion, useClientRegion } from "@/lib/region-store"
-import { StorageKey, removeStored } from "@/lib/storage"
+import { StorageKey } from "@/lib/storage"
+import { useV3QuizStore } from "@/store/useV3QuizStore"
 import {
   SETTINGS_VERSION,
   buildExportPayload,
   clearSettings,
+  clearSavedData,
   writeSettings,
 } from "@/lib/settings"
 import type { CatalogStats } from "@/lib/catalog-stats"
@@ -26,6 +30,8 @@ const CLEAR_KEYS = [
   StorageKey.V3Profile,
   StorageKey.Binding,
   StorageKey.Results,
+  QUIZ_DRAFT_KEY,
+  "specwise-answers",
 ] as const
 
 interface SettingsPanelProps {
@@ -35,7 +41,7 @@ interface SettingsPanelProps {
 }
 
 const legendClass = "font-serif text-xl text-foreground"
-const noteClass = "mt-1 text-xs leading-relaxed text-muted"
+const noteClass = "mt-2 text-sm leading-relaxed text-muted"
 
 export function SettingsPanel({ region: serverRegion, engineVersion, stats }: SettingsPanelProps) {
   const router = useRouter()
@@ -102,7 +108,12 @@ export function SettingsPanel({ region: serverRegion, engineVersion, stats }: Se
   }
 
   function confirmClear() {
-    for (const key of CLEAR_KEYS) removeStored(key)
+    const cleared = clearSavedData(CLEAR_KEYS)
+    if (!cleared) {
+      setStatus("Some saved data could not be removed. Check this browser’s storage permissions and try again.")
+      return
+    }
+    useV3QuizStore.getState().reset()
     setConfirmingClear(false)
     setStatus("Saved quiz and results removed from this browser.")
   }

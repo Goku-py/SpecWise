@@ -1,140 +1,77 @@
-import { test, expect } from "@playwright/test"
+import { test, expect, type Page } from "@playwright/test"
 import { collectConsoleErrors, shouldHaveNoConsoleErrors } from "./helpers"
 
-/**
- * Region & currency consistency (issues #2–#4):
- *
- * 1. The detail page shows ONLY the selected region's prices, all in that
- *    region's currency (never a mix of $/₹/€).
- * 2. Changing region in the header updates the open page INSTANTLY — no
- *    reload, no stale currency.
- * 3. Mobile menu: opens, navigates, closes on Escape with focus restored.
- *
- * Geo-detection itself (x-vercel-ip-country) only exists behind Vercel's
- * reverse proxy, so it is covered by the cookie-scoping tests here: both a
- * pre-set cookie and a runtime picker change must render INR consistently.
- */
-
-async function firstDetailUrl(page: import("@playwright/test").Page): Promise<string> {
-  await page.goto("/laptops")
-  // Skip test artifacts (e.g. slugs like "qa-test-*") a prior API test may have
-  // left in the DB or Next's data cache — they render as "Laptop not found".
-  const link = page.locator('main a[href^="/laptops/"]:not([href*="qa-test"])').first()
-  await link.waitFor()
+// Requires a migrated QA catalog containing priced products in US and IN.
+async function firstPricedDetailUrl(page: Page): Promise<string> {
+  await page.goto("/laptops?priced=true")
+  const link = page.locator('main article a[href^="/laptops/"]:not([href*="qa-test"])').first()
+  await expect(link).toBeVisible()
   return (await link.getAttribute("href"))!
 }
+function picker(page: Page) { return page.getByRole("banner").getByRole("button", { name: "Select region", exact: true }) }
+function offers(page: Page) { return page.getByRole("region", { name: "Prices & availability" }).getByRole("listitem") }
+async function expectCurrency(page: Page, symbol: string, excluded: string) {
+  const rows = offers(page)
+  await expect(rows.first()).toBeVisible()
+  for (const row of await rows.all()) {
+    await expect(row).toContainText(symbol)
+    await expect(row).not.toContainText(excluded)
+  }
+}
 
-test.describe("detail page currency scoping", () => {
-  test("renders only the selected region's currency (IN cookie -> INR only)", async ({ page }) => {
+test.describe("regional detail pricing", () => {
+  test("an IN cookie scopes every listed offer to INR", async ({ page, baseURL }) => {
     const errors = collectConsoleErrors(page)
-    await page.context().addCookies([
-      { name: "region", value: "IN", url: "http://localhost:3000" },
-    ])
-
-    const detailUrl = await firstDetailUrl(page)
-    await page.goto(detailUrl)
-
-    // Header picker reflects the cookie region
-    await expect(page.getByRole("button", { name: "Select region" })).toContainText("IN")
-
-    // Hero price line is INR (scoped to main — the header picker also shows ₹)
-    await expect(page.locator("main").getByText(/₹/).first()).toBeVisible()
-
-    // Every price cell in the retailer table is INR — no mixed currencies
-    const texts = await page.getByRole("table").locator("tbody tr").allTextContents()
-    expect(texts.length).toBeGreaterThan(0)
-    for (const t of texts) {
-      expect(t).toContain("₹")
-      expect(t).not.toContain("$")
-    }
-    // No per-row "Region" column anymore (scoped table)
-    await expect(page.getByRole("table").getByText("Region", { exact: true })).toHaveCount(0)
-
+    await page.context().addCookies([{ name: "region", value: "IN", url: baseURL! }])
+    await page.goto(await firstPricedDetailUrl(page))
+    await expect(picker(page)).toContainText("IN")
+    await expectCurrency(page, "₹", "$")
     shouldHaveNoConsoleErrors(errors)
   })
 
-  test("defaults to USD without a cookie", async ({ page }) => {
+  test("a US cookie scopes every listed offer to USD", async ({ page, baseURL }) => {
     const errors = collectConsoleErrors(page)
-    const detailUrl = await firstDetailUrl(page)
-    await page.goto(detailUrl)
-
-    await expect(page.locator("main").getByText("$").first()).toBeVisible()
+    await page.context().addCookies([{ name: "region", value: "US", url: baseURL! }])
+    await page.goto(await firstPricedDetailUrl(page))
+    await expect(picker(page)).toContainText("US")
+    await expectCurrency(page, "$", "₹")
     shouldHaveNoConsoleErrors(errors)
   })
-})
 
-test.describe("live region switch (no reload)", () => {
-  test("changing region in the header updates the open detail page instantly", async ({ page }) => {
+  test("header selection updates offer rows without leaving the product", async ({ page, baseURL }) => {
     const errors = collectConsoleErrors(page)
-    const detailUrl = await firstDetailUrl(page)
-    await page.goto(detailUrl)
-
-    // Starts on USD
-    await expect(page.locator("main").getByText("$").first()).toBeVisible()
-
-    // Switch to India via the header picker
-    await page.getByRole("button", { name: "Select region" }).click()
+    await page.context().addCookies([{ name: "region", value: "US", url: baseURL! }])
+    await page.goto(await firstPricedDetailUrl(page))
+    const detailURL = page.url()
+    await expectCurrency(page, "$", "₹")
+    await picker(page).click()
     await page.getByRole("option", { name: /India/ }).click()
-
-    // Hero price flips to INR without a reload (same URL)
-    await expect(page.locator("main").getByText(/₹/).first()).toBeVisible()
-    expect(page.url()).toContain("/laptops/")
-
-    // Retailer table now shows INR rows only
-    const texts = await page.getByRole("table").locator("tbody tr").allTextContents()
-    expect(texts.length).toBeGreaterThan(0)
-    for (const t of texts) {
-      expect(t).toContain("₹")
-      expect(t).not.toContain("$")
-    }
-
-    // Picker reflects the new region
-    await expect(page.getByRole("button", { name: "Select region" })).toContainText("IN")
-
-    // Switch back to USD — price line updates again
-    await page.getByRole("button", { name: "Select region" }).click()
+    await expect(picker(page)).toContainText("IN")
+    await expectCurrency(page, "₹", "$")
+    expect(page.url()).toBe(detailURL)
+    await picker(page).click()
     await page.getByRole("option", { name: /United States/ }).click()
-    await expect(page.locator("main").getByText("$").first()).toBeVisible()
-    await expect(page.locator("main").getByText(/₹/)).toHaveCount(0)
-
+    await expect(picker(page)).toContainText("US")
+    await expectCurrency(page, "$", "₹")
     shouldHaveNoConsoleErrors(errors)
   })
 })
 
-test.describe("mobile menu", () => {
-  test("opens, navigates, closes on Escape with focus restored", async ({ page }) => {
-    const errors = collectConsoleErrors(page)
-    await page.setViewportSize({ width: 375, height: 667 })
-    await page.goto("/quiz")
-
-    const toggle = page.getByRole("button", { name: "Menu" })
-    await expect(toggle).toBeVisible()
-    await toggle.click()
-
-    // Menu content
-    const menuNav = page.getByRole("navigation", { name: "Mobile navigation" })
-    await expect(menuNav).toBeVisible()
-    await expect(menuNav.getByRole("link", { name: "Database" })).toBeVisible()
-    await expect(menuNav.getByRole("link", { name: "Compare" })).toBeVisible()
-    await expect(menuNav.getByRole("link", { name: "Methodology" })).toBeVisible()
-    await expect(menuNav.getByRole("link", { name: "API" })).toBeVisible()
-    await expect(page.locator("#mobile-menu").getByRole("link", { name: "OPEN DATABASE →" })).toBeVisible()
-    await expect(page.getByText("Region", { exact: true })).toBeVisible()
-
-    // Escape closes and focus returns to the toggle
-    await page.keyboard.press("Escape")
-    await expect(menuNav).toBeHidden()
-    await expect(toggle).toBeFocused()
-
-    // Closed menu is inert — its links are not focusable
-    await page.keyboard.press("Tab")
-
-    // Reopen and navigate
-    await toggle.click()
-    await menuNav.getByRole("link", { name: "Database" }).click()
-    await page.waitForURL("**/laptops")
-    await expect(menuNav).toBeHidden()
-
-    shouldHaveNoConsoleErrors(errors)
-  })
+test("mobile navigation closes on Escape with focus restored, then follows Explore", async ({ page }) => {
+  const errors = collectConsoleErrors(page)
+  await page.setViewportSize({ width: 375, height: 667 })
+  await page.goto("/quiz")
+  const open = page.getByRole("button", { name: "Open menu", exact: true })
+  await open.click()
+  const menu = page.getByRole("navigation", { name: "Mobile navigation" })
+  await expect(menu).toBeVisible()
+  for (const label of ["Find my laptop", "Explore", "Compare", "How it works"]) await expect(menu.getByRole("link", { name: new RegExp(`^${label}`) })).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(menu).toBeHidden()
+  await expect(open).toBeFocused()
+  await open.click()
+  await menu.getByRole("link", { name: /^Explore/ }).click()
+  await page.waitForURL(url => url.pathname === "/laptops")
+  await expect(menu).toBeHidden()
+  shouldHaveNoConsoleErrors(errors)
 })

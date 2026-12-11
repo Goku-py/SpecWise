@@ -1,3 +1,4 @@
+import { ContentPage } from "@/components/layout/content-page"
 import type { Metadata } from "next"
 import Link from "next/link"
 
@@ -9,9 +10,9 @@ export const metadata: Metadata = {
 
 export default function AboutPage() {
   return (
-    <article className="prose-manual mx-auto max-w-3xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+    <ContentPage>
       <p className="kicker mb-4">About SpecWise</p>
-      <h1 className="text-foreground">Request the spec. Not the sales pitch.</h1>
+      <h1 className="text-foreground">A little clarity goes a long way.</h1>
       <p className="lede mt-4">
         SpecWise is an independent laptop recommendation site. Tell us what you run; we
         translate it into hardware requirements and show the reasoning.
@@ -53,9 +54,9 @@ export default function AboutPage() {
         </p>
       </section>
 
-      <p className="mt-10 border-t border-border pt-4 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+      <p className="mt-10 border-t border-border pt-4 font-mono text-xs uppercase tracking-[0.12em] text-muted">
         Independent · No paid placement
       </p>
-    </article>
+    </ContentPage>
   )
 }

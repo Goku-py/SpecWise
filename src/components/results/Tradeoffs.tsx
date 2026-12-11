@@ -13,7 +13,7 @@ export function Tradeoffs({ item }: { item: RankedItemDTO }) {
   if (compromises.length === 0 && missed.length === 0) return null
   return (
     <section aria-label="Trade-offs">
-      <h3 className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+      <h3 className="text-sm font-medium text-muted">
         Trade-offs
       </h3>
       <div className="mt-3 border-t border-border">
@@ -22,13 +22,13 @@ export function Tradeoffs({ item }: { item: RankedItemDTO }) {
             key={`c${i}`}
             className="flex items-baseline gap-3 border-b border-border py-2.5"
           >
-            <span className="font-mono text-[10px] text-accent-warning">~</span>
+            <span className="text-sm text-accent-warning">~</span>
             <span className="text-sm text-foreground">{dimLabel(c)}</span>
           </div>
         ))}
         {missed.map((m, i) => (
           <p key={`m${i}`} className="border-b border-border py-2.5 text-sm leading-relaxed text-muted">
-            <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-text-tertiary">
+            <span className="text-sm font-medium text-text-tertiary">
               Preferred ·{" "}
             </span>
             You wanted {m.required}. This laptop has {m.actual}.

@@ -1,5 +1,8 @@
 import { defineConfig } from "@playwright/test"
 
+const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3000"
+const serverPort = new URL(baseURL).port || "3000"
+
 /**
  * Playwright e2e config (Phase 4c).
  *
@@ -22,12 +25,12 @@ export default defineConfig({
   retries: 0,
   reporter: [["list"]],
   use: {
-    baseURL: "http://localhost:3000",
+    baseURL,
     trace: "retain-on-failure",
   },
-  webServer: {
-    command: "npm run dev",
-    url: "http://localhost:3000",
+  webServer: process.env.E2E_EXTERNAL_SERVER === "1" ? undefined : {
+    command: `npm run dev -- --port ${serverPort}`,
+    url: baseURL,
     reuseExistingServer: true,
   },
 })

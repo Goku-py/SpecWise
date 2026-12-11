@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { REGION_CODES } from "./regions"
+import { REGION_CODES, getRegion } from "./regions"
 import { isAllowedProductImageUrl } from "./product-image"
 
 /**
@@ -77,12 +77,14 @@ const emptyToNull = (v: unknown): unknown =>
 const coerceOptionalNumber = (v: unknown): unknown => {
   if (v === null || v === undefined || v === "") return null
   if (typeof v === "number") return v
+  if (typeof v !== "string") return v
   const n = Number(v)
   return Number.isFinite(n) ? n : v // keep original so the schema reports a type error
 }
 
 const coerceRequiredNumber = (v: unknown): unknown => {
   if (typeof v === "number") return v
+  if (typeof v !== "string") return v
   const n = Number(v)
   return Number.isFinite(n) ? n : v
 }
@@ -114,8 +116,17 @@ const optionalImageUrl = z.preprocess(emptyToNull, z.string().trim().max(1000).n
 )
 
 const requiredString = z.preprocess((v: unknown) => (typeof v === "string" ? v.trim() : v), z.string().min(1, "Required").max(1000))
-const optionalNumber = z.preprocess(coerceOptionalNumber, z.number("Must be a number").nullable().default(null))
-const requiredNumber = z.preprocess(coerceRequiredNumber, z.number("Must be a number").min(0))
+/** Prisma Int fields share limits across forms, import and PATCH. */
+export const LAPTOP_INTEGER_FIELDS: readonly string[] = ["cpuCores", "cpuBenchmark", "gpuVRAM", "ramAmount", "storageAmount", "displayRefreshRate", "displayBrightness", "batteryCapacity", "batteryLife"]
+export function laptopNumberSchema(field: string) {
+  let schema = z.number("Must be a number").min(0, "Cannot be negative")
+  if (LAPTOP_INTEGER_FIELDS.includes(field)) schema = schema.int("Must be a whole number").max(2_147_483_647, "Exceeds the supported integer range")
+  if (["ramAmount", "storageAmount", "displaySize"].includes(field)) schema = schema.positive("Must be greater than zero")
+  if (field === "reviewScore") schema = schema.max(10, "Must be between 0 and 10")
+  return schema
+}
+const optionalNumber = (field: string) => z.preprocess(coerceOptionalNumber, laptopNumberSchema(field).nullable().default(null))
+const requiredNumber = (field: string) => z.preprocess(coerceRequiredNumber, laptopNumberSchema(field))
 const optionalBoolean = z.preprocess(coerceBoolean, z.boolean("Must be true or false").default(false))
 const stringArray = z.preprocess(coerceStringArray, z.array(z.string().trim()).max(50).default([]))
 const defaultedString = (fallback: string) =>
@@ -131,18 +142,18 @@ export const LaptopFormSchema = z.object({
   os: requiredString,
   cpuBrand: requiredString,
   cpuFamily: requiredString,
-  cpuCores: optionalNumber,
+  cpuCores: optionalNumber("cpuCores"),
   gpuType: defaultedString("integrated"),
   gpuModel: optionalString,
-  ramAmount: requiredNumber,
+  ramAmount: requiredNumber("ramAmount"),
   ramType: optionalString,
-  storageAmount: requiredNumber,
+  storageAmount: requiredNumber("storageAmount"),
   storageType: requiredString,
-  displaySize: requiredNumber,
+  displaySize: requiredNumber("displaySize"),
   displayResolution: optionalString,
-  displayRefreshRate: optionalNumber.transform(v => v ?? 60),
-  weight: optionalNumber,
-  batteryLife: optionalNumber,
+  displayRefreshRate: optionalNumber("displayRefreshRate").transform(v => v ?? 60),
+  weight: optionalNumber("weight"),
+  batteryLife: optionalNumber("batteryLife"),
   buildMaterial: optionalString,
   webcamQuality: optionalString,
   ports: stringArray,
@@ -155,7 +166,7 @@ export const LaptopFormSchema = z.object({
   isTouchscreen: optionalBoolean,
   isRefurbished: optionalBoolean,
   isPopular: optionalBoolean,
-  reviewScore: z.preprocess(coerceOptionalNumber, z.number("Must be a number").min(0).max(10).nullable().default(null)),
+  reviewScore: optionalNumber("reviewScore"),
   notes: optionalString,
   imageUrl: optionalImageUrl,
 })
@@ -168,10 +179,17 @@ export const ImportPriceSchema = z.object({
   region: z.enum(REGION_CODES as [string, ...string[]]),
   retailer: z.string().trim().min(1).max(100),
   // WHOLE currency units (major units), not cents — matches LaptopPrice.price.
-  price: z.number("Must be a number").int("Must be a whole number").min(0).max(100_000_000),
+  price: z.number("Must be a number").int("Must be a whole number").min(1).max(100_000_000),
   currency: z.string().trim().min(3).max(8).optional(),
   url: z.string().trim().url("Must be a valid URL").max(2048).nullable().optional(),
   affiliateUrl: z.string().trim().url("Must be a valid URL").max(2048).nullable().optional(),
+  inStock: z.boolean().optional(),
+  validUntil: z.iso.datetime({ offset: true }).nullable().optional(),
+}).superRefine((price, ctx) => {
+  const expected = getRegion(price.region).currency
+  if (price.currency !== undefined && price.currency !== expected) {
+    ctx.addIssue({ code: "custom", path: ["currency"], message: `Currency must be ${expected} for ${price.region}` })
+  }
 })
 
 export type ImportPriceValues = z.infer<typeof ImportPriceSchema>

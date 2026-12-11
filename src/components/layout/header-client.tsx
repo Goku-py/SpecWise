@@ -18,27 +18,17 @@ interface NavItem {
 }
 
 const NAV_ITEMS: readonly NavItem[] = [
-  { href: "/quiz", label: "Match", index: "01" },
-  { href: "/laptops", label: "Catalog", index: "02" },
+  { href: "/quiz", label: "Find my laptop", index: "01" },
+  { href: "/laptops", label: "Explore", index: "02" },
   { href: "/compare", label: "Compare", index: "03" },
-  { href: "/methodology", label: "Method", index: "04" },
+  { href: "/methodology", label: "How it works", index: "04" },
 ]
 
 export function HeaderClient({ region }: { region: RegionConfig }) {
   const [menuOpen, setMenuOpen] = useState(false)
-  const [compact, setCompact] = useState(false)
   const pathname = usePathname()
   const toggleRef = useRef<HTMLButtonElement>(null)
   const menuFirstLinkRef = useRef<HTMLAnchorElement>(null)
-
-  useEffect(() => {
-    function onScroll() {
-      setCompact(window.scrollY > 8)
-    }
-    onScroll()
-    window.addEventListener("scroll", onScroll, { passive: true })
-    return () => window.removeEventListener("scroll", onScroll)
-  }, [])
 
   useEffect(() => {
     if (!menuOpen) return
@@ -61,16 +51,12 @@ export function HeaderClient({ region }: { region: RegionConfig }) {
 
   return (
     <header
-      className={cn(
-        "sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur-md transition-[height] duration-150",
-        compact && "bg-background"
-      )}
+      className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur-md"
     >
       <div
         className="mx-auto flex max-w-[88rem] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8"
         style={{
-          height: compact ? "3.5rem" : "4.25rem",
-          transition: "height 150ms cubic-bezier(0.2,0,0,1)",
+          height: "4.75rem",
         }}
       >
         <Link
@@ -80,7 +66,7 @@ export function HeaderClient({ region }: { region: RegionConfig }) {
           <Wordmark />
         </Link>
 
-        <nav aria-label="Primary" className="hidden items-stretch self-stretch lg:flex">
+        <nav aria-label="Primary" className="hidden items-stretch self-stretch xl:flex">
           {NAV_ITEMS.map(({ href, label }) => {
             const active = isActive(href)
             return (
@@ -89,7 +75,7 @@ export function HeaderClient({ region }: { region: RegionConfig }) {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "group relative flex items-center border-b-2 px-3 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors xl:px-4",
+                  "group relative flex items-center border-b px-3 text-sm font-medium transition-colors xl:px-4",
                   active
                     ? "border-accent text-foreground"
                     : "border-transparent text-muted hover:border-border-strong hover:text-foreground"
@@ -101,12 +87,12 @@ export function HeaderClient({ region }: { region: RegionConfig }) {
           })}
         </nav>
 
-        <div className="hidden items-center gap-2 lg:flex">
+        <div className="hidden items-center gap-2 xl:flex">
           <AppearanceSwitcher />
           <RegionPicker currentRegion={region} />
           {pathname !== "/quiz" && (
             <Link href="/quiz" className={cn(buttonVariants({ size: "sm" }), "ml-1")}>
-              Start the match
+              Find my laptop
             </Link>
           )}
         </div>
@@ -117,7 +103,7 @@ export function HeaderClient({ region }: { region: RegionConfig }) {
           aria-label={menuOpen ? "Close menu" : "Open menu"}
           aria-expanded={menuOpen}
           aria-controls="mobile-menu"
-          className="inline-flex size-11 items-center justify-center rounded-sm border border-border text-foreground transition-colors hover:bg-card-hover lg:hidden"
+          className="inline-flex size-11 items-center justify-center rounded-sm border border-border text-foreground transition-colors hover:bg-card-hover xl:hidden"
         >
           {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
@@ -129,7 +115,7 @@ export function HeaderClient({ region }: { region: RegionConfig }) {
         inert={!menuOpen}
         aria-hidden={!menuOpen}
         className={cn(
-          "border-t border-border bg-background transition-[max-height,opacity] duration-200 ease-out lg:hidden",
+          "border-t border-border bg-background transition-[max-height,opacity] duration-200 ease-out xl:hidden",
           menuOpen
             ? "max-h-[42rem] opacity-100 overflow-visible"
             : "max-h-0 opacity-0 overflow-hidden"
@@ -160,17 +146,17 @@ export function HeaderClient({ region }: { region: RegionConfig }) {
 
           <div className="mt-4 flex flex-col gap-3">
             <div className="flex min-h-11 items-center justify-between gap-3 border border-border px-3">
-              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Region</span>
+              <span className="text-sm font-medium text-muted">Region</span>
               <RegionPicker currentRegion={region} placement="top" />
             </div>
             <div className="flex min-h-11 items-center justify-between gap-3 border border-border px-3">
-              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Appearance</span>
+              <span className="text-sm font-medium text-muted">Appearance</span>
               <AppearanceSwitcher />
             </div>
             <Link
               href="/settings"
               onClick={() => setMenuOpen(false)}
-              className="flex min-h-11 items-center font-mono text-[10px] uppercase tracking-[0.14em] text-muted hover:text-foreground"
+              className="flex min-h-11 items-center text-sm font-medium text-muted hover:text-foreground"
             >
               Settings ↗
             </Link>
@@ -181,7 +167,7 @@ export function HeaderClient({ region }: { region: RegionConfig }) {
             onClick={() => setMenuOpen(false)}
             className={cn(buttonVariants({ size: "md", className: "mt-4 w-full min-h-11" }))}
           >
-            Start the match
+            Find my laptop
           </Link>
         </div>
       </div>

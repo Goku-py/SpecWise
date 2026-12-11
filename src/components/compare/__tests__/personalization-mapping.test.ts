@@ -96,6 +96,11 @@ describe("selectPersonalization", () => {
     expect(selectPersonalization(["zzz"], dto(), "bound")).toEqual([]);
   });
 
+  it("rejects legacy fallback items from an exhausted or awaiting-user result", () => {
+    expect(selectPersonalization(["a"], { ...dto(), exhausted: true }, "bound")).toBeNull();
+    expect(selectPersonalization(["a"], { ...dto(), awaitingUser: true }, "bound")).toBeNull();
+  });
+
   it("returns null unless bound (stale/unbound render elsewhere-or-nothing)", () => {
     expect(selectPersonalization(["a"], dto(), "stale")).toBeNull();
     expect(selectPersonalization(["a"], dto(), "unbound")).toBeNull();

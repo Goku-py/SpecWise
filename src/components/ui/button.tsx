@@ -7,12 +7,12 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 /**
- * SpecWise buttons: square, ruled, flat. Primary is signal-filled; the
- * secondary/outline/ghost family is ink on paper. Dark and light both resolve
+ * Shared pill buttons. Primary is signal-filled; the secondary/outline/ghost
+ * family uses neutral surfaces. Dark and light both resolve
  * through tokens, so contrast stays intentional.
  */
 const buttonBase =
-  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-sm border font-medium tracking-[0.01em] transition-colors duration-150 " +
+  "inline-flex shrink-0 items-center justify-center gap-3 whitespace-nowrap rounded-sm border font-medium tracking-[0.01em] transition-[color,background-color,border-color,transform] duration-150 active:translate-y-px " +
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
   "disabled:pointer-events-none disabled:opacity-45"
 
@@ -26,13 +26,13 @@ const variants = {
   ghost:
     "border-transparent bg-transparent text-accent hover:bg-secondary",
   danger:
-    "border-accent-danger bg-accent-danger text-white hover:opacity-90",
+    "border-accent-danger bg-accent-danger text-[var(--on-danger)] hover:opacity-90",
 }
 
 const sizes = {
-  sm: "h-9 px-3.5 text-xs",
-  md: "h-10 px-4 text-[13px]",
-  lg: "h-12 px-6 text-sm",
+  sm: "min-h-11 px-4 text-sm",
+  md: "min-h-12 px-5 text-base",
+  lg: "min-h-14 px-7 text-base",
 }
 
 /**

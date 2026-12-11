@@ -1,3 +1,4 @@
+import { ContentPage } from "@/components/layout/content-page"
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
@@ -8,26 +9,28 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <article className="prose-manual mx-auto max-w-3xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+    <ContentPage>
       <p className="kicker mb-4">Privacy / Plain English</p>
       <h1 className="text-foreground">Privacy Policy</h1>
-      <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
-        Last updated: August 2026
+      <p className="mt-3 font-mono text-xs uppercase tracking-[0.12em] text-muted">
+        Last updated: December 2026
       </p>
 
       <section className="mt-8">
         <h2 className="text-lg font-semibold text-foreground">What we store</h2>
         <div className="mt-3 space-y-3 text-sm leading-relaxed text-muted">
           <p>
-            When you complete the quiz, we temporarily process your answers to produce
-            recommendations. If you choose to enter your email to receive results, we store
-            it together with your quiz answers and selected region so we can send you the
-            results and re-send them on request.
+            When you submit the quiz, the server processes your answers to produce
+            recommendations. Your quiz draft, submitted answers, results and appearance
+            preferences are saved in this browser so you can return to them. The quiz
+            does not ask for an email address. You can export or clear saved quiz data
+            from Settings.
           </p>
           <p>
             Your selected region (e.g. US, GB) is kept in a browser cookie so prices show in
-            the right currency. We also store anonymous rate-limiting counters (IP-based,
-            IP discarded after 24 hours) to protect the service from abuse.
+            the right currency. IP-based rate-limiting records protect the service from
+            abuse. The application attempts to prune database records older than 24 hours;
+            hosting providers may keep separate request logs under their own policies.
           </p>
           <p>We do not sell personal data, and we do not use advertising trackers.</p>
         </div>
@@ -53,6 +56,6 @@ export default function PrivacyPage() {
           .
         </p>
       </section>
-    </article>
+    </ContentPage>
   )
 }

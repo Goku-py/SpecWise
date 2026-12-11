@@ -1,60 +1,85 @@
 import { test, expect } from "@playwright/test"
 import { collectConsoleErrors, shouldHaveNoConsoleErrors } from "./helpers"
 
-/**
- * Catalog -- server-rendered laptops page (ISR) with client search island.
- * Asserts SSR'd content is present before hydration (SEO regression) and that
- * the debounced search still narrows results.
- */
-
+// Read-only catalog journeys against a migrated, seeded QA catalog.
+// Filters are GET URLs; selection persists in sessionStorage.
 test.describe("catalog page", () => {
-  test("server-renders the catalog grid with slug links and no console errors", async ({ page }) => {
+  test("server-renders product cards and canonical slug links", async ({ page }) => {
     const errors = collectConsoleErrors(page)
-
     await page.goto("/laptops")
-    await expect(page.getByRole("heading", { level: 1, name: "Browse Laptops" })).toBeVisible()
-
-    // SSR content visible without client data-fetch (this is the SEO fix)
-    await expect(page.getByText(/laptops found/i)).toBeVisible()
-    const cardLinks = page.locator("main a[href^='/laptops/']")
-    await expect(cardLinks.first()).toBeVisible()
-    const href = await cardLinks.first().getAttribute("href")
-    expect(href).toMatch(/^\/laptops\//)
-    // Slug links (no spaces / percent-encoded ids) after Phase 2a
-    expect(href).not.toContain("%20")
-    expect(href).not.toContain(" ")
-
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Good hardware\.\s*Clear choices\./)
+    await expect(page.getByRole("status")).toContainText(/of \d+ laptops/)
+    const card = page.locator("main article").first()
+    await expect(card).toBeVisible()
+    const href = await card.getByRole("link").first().getAttribute("href")
+    expect(href).toMatch(/^\/laptops\/[a-z0-9-]+$/)
     shouldHaveNoConsoleErrors(errors)
   })
 
-  test("search narrows the grid after a debounce", async ({ page }) => {
+  test("search applies a shareable URL and survives reload and Back", async ({ page }) => {
     const errors = collectConsoleErrors(page)
-
     await page.goto("/laptops")
-    const input = page.getByPlaceholder("Search by brand or model...")
-    await expect(input).toBeVisible()
-
-    await input.fill("MacBook")
-    await expect(page.getByText(/laptops found/)).toHaveText(/^\d+ laptops found$/)
-    await page.waitForTimeout(600) // debounce 300ms + fetch
-
-    const cardLinks = page.locator("main a[href^='/laptops/']")
-    await expect(cardLinks.first()).toBeVisible()
-    const count = await cardLinks.count()
-    expect(count).toBeGreaterThan(0)
-    expect(count).toBeLessThan(56)
-
+    await page.getByRole("searchbox", { name: "Search laptops by brand or model" }).fill("MacBook")
+    await page.getByRole("button", { name: "Apply filters" }).click()
+    await page.waitForURL(url => url.searchParams.get("q") === "MacBook")
+    const cards = page.locator("main article")
+    await expect(cards.first()).toBeVisible()
+    for (const card of await cards.all()) await expect(card).toContainText(/MacBook/i)
+    await page.reload()
+    await expect(page.getByRole("searchbox")).toHaveValue("MacBook")
+    await expect(cards.first()).toBeVisible()
+    await page.getByRole("link", { name: "Clear filters" }).click()
+    await page.waitForURL(url => !url.search)
+    await page.goBack()
+    await expect(page.getByRole("searchbox")).toHaveValue("MacBook")
     shouldHaveNoConsoleErrors(errors)
   })
 
-  test("unknown search returns the empty state without crashing", async ({ page }) => {
+  test("empty filters give recovery and keep the search in the URL", async ({ page }) => {
     const errors = collectConsoleErrors(page)
-
     await page.goto("/laptops")
-    await page.getByPlaceholder("Search by brand or model...").fill("zzz-no-such-laptop")
-    await page.waitForTimeout(700)
+    await page.getByRole("searchbox").fill("zzz-no-such-laptop")
+    await page.getByRole("button", { name: "Apply filters" }).click()
+    await page.waitForURL(url => url.searchParams.get("q") === "zzz-no-such-laptop")
+    await expect(page.getByRole("status")).toHaveText("No laptops match these filters")
+    await expect(page.getByRole("heading", { name: "Let’s try a wider search." })).toBeVisible()
+    await expect(page.locator("main article")).toHaveCount(0)
+    await page.getByRole("link", { name: "Reset filters" }).click()
+    await expect(page.locator("main article").first()).toBeVisible()
+    shouldHaveNoConsoleErrors(errors)
+  })
 
-    await expect(page.getByRole("heading", { level: 3, name: "No laptops found" })).toBeVisible()
+  test("pagination preserves selected filter and sort parameters", async ({ page }) => {
+    const errors = collectConsoleErrors(page)
+    await page.goto("/laptops?os=windows&sort=price-asc")
+    const next = page.getByRole("navigation", { name: "Catalog pages" }).getByRole("link", { name: "Next", exact: true })
+    await expect(next).toBeVisible()
+    const nextURL = new URL((await next.getAttribute("href"))!, page.url())
+    expect(nextURL.searchParams.get("os")).toBe("windows")
+    expect(nextURL.searchParams.get("sort")).toBe("price-asc")
+    expect(nextURL.searchParams.get("page")).toBe("2")
+    await next.click()
+    await expect(page.getByLabel("Operating system", { exact: true })).toHaveValue("windows")
+    await expect(page.getByLabel("Sort by", { exact: true })).toHaveValue("price-asc")
+    await expect(page.getByRole("link", { name: "Page 2", exact: true })).toHaveAttribute("aria-current", "page")
+    shouldHaveNoConsoleErrors(errors)
+  })
+
+  test("comparison tray persists selected products across catalog reload", async ({ page }) => {
+    const errors = collectConsoleErrors(page)
+    await page.goto("/laptops")
+    await page.getByRole("button", { name: "Add to compare", exact: true }).first().click()
+    await page.getByRole("button", { name: "Add to compare", exact: true }).first().click()
+    const tray = page.getByRole("complementary", { name: "Selected laptops for comparison" })
+    await expect(tray.getByRole("status")).toHaveText("2 of 3 selected")
+    const compare = tray.getByRole("link", { name: "Compare laptops" })
+    const href = await compare.getAttribute("href")
+    expect(new URL(href!, page.url()).searchParams.get("ids")?.split(",")).toHaveLength(2)
+    await page.reload()
+    await expect(tray.getByRole("status")).toHaveText("2 of 3 selected")
+    await expect(compare).toHaveAttribute("href", href!)
+    await tray.getByRole("button", { name: /^Remove .* from comparison$/ }).first().click()
+    await expect(tray.getByRole("status")).toHaveText("1 of 3 selected")
     shouldHaveNoConsoleErrors(errors)
   })
 })

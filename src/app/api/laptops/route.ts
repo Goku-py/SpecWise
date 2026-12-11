@@ -3,7 +3,8 @@ import { withLogging } from "@/lib/logger"
 import { prisma } from "@/lib/prisma"
 import { verifyAdminApiKey } from "@/lib/admin-auth"
 import { getClientIP, checkRateLimit } from "@/lib/rate-limit"
-import { isSupportedRegion } from "@/lib/regions"
+import { pickBestOffer } from "@/lib/catalog-cache"
+import { normalizeRegion } from "@/lib/regions"
 import { clampPage, parsePageParam } from "@/lib/catalog-page"
 
 export const GET = withLogging(async (request) => {
@@ -23,15 +24,16 @@ export const GET = withLogging(async (request) => {
     }
 
     const { searchParams } = new URL(request.url)
-    const region = searchParams.get("region")
-    if (!region) {
+    const rawRegion = searchParams.get("region")
+    const region = normalizeRegion(rawRegion)
+    if (!rawRegion) {
       return NextResponse.json(
         { error: "Missing required query param: region" },
         { status: 400 }
       )
     }
     // Phase 3: unknown regions 400 — never silently fall back to another region.
-    if (!isSupportedRegion(region)) {
+    if (!region) {
       return NextResponse.json({ error: "Unsupported region" }, { status: 400 })
     }
 
@@ -56,6 +58,8 @@ export const GET = withLogging(async (request) => {
             price: true,
             url: true,
             affiliateUrl: true,
+            inStock: true,
+            validUntil: true,
           },
           orderBy: { price: "asc" },
         },
@@ -67,10 +71,11 @@ export const GET = withLogging(async (request) => {
     })
 
     const enriched = laptops.map(l => {
-      const best = l.prices[0]
+      const { best, stale } = pickBestOffer(l.prices)
       return {
         ...l,
-        price: best?.price ?? 0,
+        price: best?.price ?? null,
+        priceStale: stale,
         currency: best?.currency ?? "USD",
         region: best?.region ?? region,
       }

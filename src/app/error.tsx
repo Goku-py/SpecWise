@@ -7,14 +7,13 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
 
   return (
     <div className="flex flex-1 items-center justify-center px-4 py-20">
-      <div className="mx-auto max-w-lg border border-border bg-card px-6 py-8">
-        <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent-danger">
+      <div role="alert" className="mx-auto max-w-lg rounded-3xl border border-border bg-card px-8 py-10 shadow-[var(--shadow-elev-2)]">
+        <p className="font-mono text-xs uppercase tracking-[0.16em] text-accent-danger">
           Interrupted / 500
         </p>
         <h1 className="mt-3 font-serif text-3xl text-foreground">Something went wrong</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">
-          An unexpected error occurred. Your saved answers are untouched; try the
-          step again.
+          We couldn’t load this part of SpecWise. Please try again in a moment.
         </p>
         <button onClick={reset} className={buttonVariants({ className: "mt-6" })}>
           Try again

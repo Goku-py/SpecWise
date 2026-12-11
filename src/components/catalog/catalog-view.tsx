@@ -1,307 +1,44 @@
 "use client"
-
-import { useState, useEffect, useCallback, useRef } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
-import { Search, Loader2, ChevronLeft, ChevronRight } from "lucide-react"
-import { cn } from "@/lib/utils"
-import { pageCount, pageRange } from "@/lib/catalog-page"
-import { LaptopCard, SkeletonCard } from "./laptop-card"
-import { Button } from "@/components/ui/button"
+import { ArrowRight, Search, SlidersHorizontal, X } from "lucide-react"
+import { LaptopCard } from "./laptop-card"
+import { buttonVariants } from "@/components/ui/button"
+import { compareHref, MAX_COMPARE_IDS } from "@/lib/compare-select"
 import type { CatalogLaptop } from "@/lib/types"
 import type { RegionConfig } from "@/lib/regions"
-
-const PAGE_LINK_CLASS =
-  "inline-flex h-9 min-w-9 items-center justify-center rounded-sm border border-border px-2.5 font-mono text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-
-type SearchState = {
-  query: string
-  region: string
-  items: CatalogLaptop[]
-  capped: boolean
-  limit: number
-  error: string
-}
-
-// Sliding window of 7 page links, so a large catalog never renders hundreds.
-function visiblePages(page: number, count: number): number[] {
-  if (count <= 7) return Array.from({ length: count }, (_, i) => i + 1)
-  const start = Math.min(Math.max(page - 3, 0), count - 7)
-  return Array.from({ length: 7 }, (_, i) => start + i + 1)
-}
-
-export function CatalogView({
-  initialLaptops,
-  initialRegion,
-  initialQuery,
-  initialPage,
-  total,
-  pageSize,
-}: {
-  initialLaptops: CatalogLaptop[]
-  initialRegion: RegionConfig
-  initialQuery: string
-  initialPage: number
-  total: number
-  pageSize: number
-}) {
-  const [query, setQuery] = useState(initialQuery)
-  // Results are keyed by the query that produced them, so a response for an
-  // older query can never render under the current one.
-  const [searchState, setSearchState] = useState<SearchState | null>(null)
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const searchInputRef = useRef<HTMLInputElement>(null)
-  const requestRef = useRef(0)
-  const trimmedQuery = query.trim()
-
-  // Keyboard shortcut: "/" focuses search
+import { EMPTY_FILTERS, type CatalogFilters } from "@/lib/catalog-filters"
+type Selection = { id: string; name: string }
+const selectClass = "min-h-12 w-full rounded-lg border border-border bg-background px-3 text-base text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+export function CatalogView({ initialLaptops, initialRegion, initialQuery, initialPage, total, pageSize, filters = { ...EMPTY_FILTERS, q: initialQuery }, brands = [] }: { initialLaptops: CatalogLaptop[]; initialRegion: RegionConfig; initialQuery: string; initialPage: number; total: number; pageSize: number; filters?: CatalogFilters; brands?: string[] }) {
+  const [selection, setSelection] = useState<Selection[]>([])
   useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if (
-        e.key === "/" &&
-        document.activeElement?.tagName !== "INPUT" &&
-        document.activeElement?.tagName !== "TEXTAREA"
-      ) {
-        e.preventDefault()
-        searchInputRef.current?.focus()
-      }
-    }
-    document.addEventListener("keydown", handleKeyDown)
-    return () => document.removeEventListener("keydown", handleKeyDown)
+    try { const parsed: unknown = JSON.parse(sessionStorage.getItem("specwise-compare-tray") ?? "[]"); if (Array.isArray(parsed)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate browser-only selection after server render
+      setSelection(parsed.filter((s): s is Selection => s && typeof s.id === "string" && typeof s.name === "string").slice(0, MAX_COMPARE_IDS))
+    } } catch { /* storage is optional */ }
   }, [])
-
-  const search = useCallback(async (q: string, regionCode: string) => {
-    const requestId = ++requestRef.current
-    try {
-      const params = new URLSearchParams()
-      params.set("q", q)
-      if (regionCode) params.set("region", regionCode)
-      const res = await fetch(`/api/laptops/search?${params}`)
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const data = (await res.json()) as {
-        laptops?: CatalogLaptop[]
-        capped?: boolean
-        limit?: number
-      }
-      if (requestRef.current !== requestId) return
-      setSearchState({
-        query: q,
-        region: regionCode,
-        items: data.laptops ?? [],
-        capped: Boolean(data.capped),
-        limit: data.limit ?? 20,
-        error: "",
-      })
-    } catch {
-      if (requestRef.current !== requestId) return
-      setSearchState({
-        query: q,
-        region: regionCode,
-        items: [],
-        capped: false,
-        limit: 20,
-        error: "Failed to load laptops. Check your connection and try again.",
-      })
-    }
-  }, [])
-
-  // Empty query means "show this catalog page" — the server already sent those
-  // rows, so no request is made. Only real search terms hit /api/laptops/search.
-  useEffect(() => {
-    if (debounceRef.current) clearTimeout(debounceRef.current)
-    // One-character queries return the whole catalog server-side; wait for 2.
-    if (trimmedQuery.length < 2) return
-    debounceRef.current = setTimeout(() => search(trimmedQuery, initialRegion.code), 300)
-    return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current)
-    }
-  }, [trimmedQuery, initialRegion.code, search])
-
-  const isSearch = trimmedQuery.length >= 2
-  const searchResult =
-    isSearch && searchState?.query === trimmedQuery && searchState.region === initialRegion.code
-      ? searchState
-      : null
-  const laptops = isSearch ? (searchResult?.items ?? []) : initialLaptops
-  const showSkeletons = isSearch && searchResult === null
-  const failure = Boolean(searchResult?.error)
-
-  const range = pageRange(initialPage, pageSize, total)
-  const pages = pageCount(total, pageSize)
-  const showPagination = !trimmedQuery && pages > 1
-  const pageHref = (n: number) => (n === 1 ? "/laptops" : `/laptops?page=${n}`)
-
-  const countLabel = isSearch
-    ? searchResult?.capped
-      ? `Top ${searchResult.limit} matches shown`
-      : laptops.length === 1
-        ? "1 laptop found"
-        : `${laptops.length} laptops found`
-    : trimmedQuery.length === 1
-      ? "Type at least 2 characters to search"
-      : `Showing ${range.start}–${range.end} of ${total} laptops`
-
-  return (
-    <div className="mx-auto max-w-[88rem] px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-      <nav aria-label="Breadcrumb" className="mb-6 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-        <Link href="/" className="transition-colors hover:text-foreground">
-          Home
-        </Link>
-        <span className="mx-2 text-text-tertiary">/</span>
-        <span className="text-foreground">Catalog</span>
-      </nav>
-
-      <div className="mb-8 grid gap-6 border-b border-border pb-8 lg:grid-cols-12 lg:items-end">
-        <div className="lg:col-span-7">
-          <p className="kicker mb-3">Catalog</p>
-          <h1 className="text-heading text-foreground">The catalog.</h1>
-        </div>
-        <div className="lg:col-span-5">
-          <p className="lede lg:ml-auto">
-            Laptops available in{" "}
-            <span className="font-medium text-foreground">
-              {initialRegion.label} ({initialRegion.code})
-            </span>
-            . Search by brand or model for specs, prices and the reasoning behind
-            each pick.
-          </p>
-        </div>
-      </div>
-
-      {/* Search */}
-      <div className="relative mb-5">
-        <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-        <input
-          ref={searchInputRef}
-          type="search"
-          aria-label="Search laptops by brand or model"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search by brand or model…"
-          className={cn(
-            "h-12 w-full rounded-sm border border-border bg-card pl-11 pr-16 text-sm text-foreground",
-            "placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-ring/30",
-            "transition-colors"
-          )}
-        />
-        {!query && !showSkeletons && (
-          <kbd className="absolute right-3 top-1/2 hidden -translate-y-1/2 items-center border border-border bg-paper px-2 py-0.5 font-mono text-[10px] text-muted sm:inline-flex">
-            /
-          </kbd>
-        )}
-        {showSkeletons && (
-          <Loader2 className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted" aria-hidden="true" />
-        )}
-      </div>
-
-      <p
-        role="status"
-        aria-live="polite"
-        className="mb-5 font-mono text-[10px] uppercase tracking-[0.12em] text-muted"
-      >
-        {!showSkeletons && (isSearch || total > 0) ? countLabel : "Searching…"}
-      </p>
-
-      {showSkeletons ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <SkeletonCard key={i} />
-          ))}
-        </div>
-      ) : laptops.length === 0 ? (
-        <div className="border border-border bg-card px-6 py-16 text-center">
-          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">
-            {failure ? "Connection error / 00" : "No matches / 00"}
-          </p>
-          <h2 className="mt-3 font-serif text-3xl text-foreground">
-            {failure ? "Something went wrong" : "No laptops found"}
-          </h2>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
-            {failure
-              ? "Failed to load laptops. Check your connection and try again."
-              : isSearch
-                ? `No results for "${trimmedQuery}". Try a different search term.`
-                : "No laptops in the catalog yet."}
-          </p>
-          {failure && (
-            <Button
-              onClick={() => {
-                setSearchState(null)
-                void search(trimmedQuery, initialRegion.code)
-              }}
-              className="mt-5"
-            >
-              Try again
-            </Button>
-          )}
-        </div>
-      ) : (
-        <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {laptops.map((laptop, i) => (
-              <LaptopCard key={laptop.id} laptop={laptop} priority={i === 0} />
-            ))}
-          </div>
-
-          {showPagination && (
-            <nav aria-label="Catalog pages" className="mt-10 flex flex-wrap items-center justify-center gap-1.5">
-              {initialPage > 1 ? (
-                <Link
-                  href={pageHref(initialPage - 1)}
-                  rel="prev"
-                  aria-label="Previous page"
-                  className={cn(PAGE_LINK_CLASS, "gap-1 hover:bg-card-hover")}
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                  Prev
-                </Link>
-              ) : (
-                <span className={cn(PAGE_LINK_CLASS, "cursor-not-allowed gap-1 text-muted/50")}>
-                  <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                  Prev
-                </span>
-              )}
-
-              {visiblePages(initialPage, pages).map((n) =>
-                n === initialPage ? (
-                  <span
-                    key={n}
-                    aria-current="page"
-                    className={cn(PAGE_LINK_CLASS, "border-accent bg-accent text-[var(--on-signal)]")}
-                  >
-                    {n}
-                  </span>
-                ) : (
-                  <Link
-                    key={n}
-                    href={pageHref(n)}
-                    aria-label={`Page ${n}`}
-                    className={cn(PAGE_LINK_CLASS, "hover:bg-card-hover")}
-                  >
-                    {n}
-                  </Link>
-                )
-              )}
-
-              {initialPage < pages ? (
-                <Link
-                  href={pageHref(initialPage + 1)}
-                  rel="next"
-                  aria-label="Next page"
-                  className={cn(PAGE_LINK_CLASS, "gap-1 hover:bg-card-hover")}
-                >
-                  Next
-                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              ) : (
-                <span className={cn(PAGE_LINK_CLASS, "cursor-not-allowed gap-1 text-muted/50")}>
-                  Next
-                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </span>
-              )}
-            </nav>
-          )}
-        </>
-      )}
-    </div>
-  )
+  function updateSelection(next: Selection[]) { setSelection(next); try { sessionStorage.setItem("specwise-compare-tray", JSON.stringify(next)) } catch { /* storage is optional */ } }
+  function toggle(l: CatalogLaptop) { updateSelection(selection.some(s => s.id === l.id) ? selection.filter(s => s.id !== l.id) : [...selection, { id: l.id, name: `${l.brand} ${l.model}` }].slice(0, MAX_COMPARE_IDS)) }
+  const pages = Math.ceil(total / pageSize)
+  function pageHref(page: number) { const params = new URLSearchParams(); Object.entries(filters).forEach(([key, value]) => { if (value && value !== "featured") params.set(key, String(value)) }); if (page > 1) params.set("page", String(page)); return `/laptops${params.size ? `?${params}` : ""}` }
+  const filtered = Object.entries(filters).some(([k, v]) => Boolean(v) && !(k === "sort" && v === "featured"))
+  return <div className="mx-auto max-w-[88rem] px-5 py-12 sm:px-8 lg:px-10 lg:py-16">
+    <nav aria-label="Breadcrumb" className="mb-6 flex gap-2 text-sm text-muted"><Link href="/" className="hover:text-accent">Home</Link><span>/</span><span>Laptops</span></nav>
+    <div className="mb-10 grid items-end gap-8 border-t border-border pt-6 lg:grid-cols-[1.4fr_1fr]"><div><p className="editorial-label">01 / The hardware index</p><h1 className="editorial-title mt-5">Good hardware.<br /><span className="font-display font-normal italic">Clear choices.</span></h1></div><div className="max-w-md lg:pb-2"><p className="text-lg leading-relaxed text-muted">A practical field guide to your next laptop. Filter the details, line up your options and look a little closer.</p><Link href="/quiz" className={buttonVariants({ variant: "outline", className: "mt-6" })}>Help me choose <ArrowRight className="size-4" /></Link></div></div>
+    <form action="/laptops" method="get" className="border-y border-border py-6 sm:py-7">
+      <div className="grid gap-4 lg:grid-cols-[1fr_auto]"><label className="relative block"><span className="sr-only">Search laptops by brand or model</span><Search className="pointer-events-none absolute left-4 top-4 size-5 text-muted" /><input type="search" name="q" defaultValue={filters.q} placeholder="Search laptops, brands or processors…" className={`${selectClass} min-h-14 pl-12`} /></label><button className={buttonVariants({ size: "lg" })} type="submit"><SlidersHorizontal className="size-4" /> Apply filters</button></div>
+      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <label className="space-y-2 text-sm font-medium"><span>Brand</span><select name="brand" defaultValue={filters.brand} className={selectClass}><option value="">All brands</option>{brands.map(brand => <option key={brand}>{brand}</option>)}</select></label>
+        <label className="space-y-2 text-sm font-medium"><span>Operating system</span><select name="os" defaultValue={filters.os} className={selectClass}><option value="">Any system</option><option value="windows">Windows</option><option value="macos">macOS</option><option value="chromeos">ChromeOS</option><option value="linux">Linux</option></select></label>
+        <label className="space-y-2 text-sm font-medium"><span>Maximum price ({initialRegion.currency})</span><input name="max" type="number" min="0" step="any" defaultValue={filters.max} placeholder="Any budget" className={selectClass} /></label>
+        <label className="space-y-2 text-sm font-medium"><span>Quick filter</span><select name="purpose" defaultValue={filters.purpose} className={selectClass}><option value="">All laptops</option><option value="portable">Lightweight · up to 1.6 kg</option><option value="gaming">Dedicated graphics</option><option value="multitasking">16 GB+ memory</option></select></label>
+        <label className="space-y-2 text-sm font-medium"><span>Sort by</span><select name="sort" defaultValue={filters.sort} className={selectClass}><option value="featured">Featured</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option><option value="lightest">Lightest first</option><option value="name">Name</option></select></label>
+      </div><div className="mt-5 flex flex-wrap items-center justify-between gap-3"><label className="flex min-h-11 items-center gap-2 text-sm text-muted"><input type="checkbox" name="priced" value="true" defaultChecked={filters.priced} className="size-4 accent-accent" /> Only show laptops with a listed regional price</label>{filtered && <Link href="/laptops" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-accent"><X className="size-4" /> Clear filters</Link>}</div>
+    </form>
+    <div className="my-7 flex flex-wrap items-center justify-between gap-3 text-sm text-muted"><p role="status">{total === 0 ? "No laptops match these filters" : `${(initialPage - 1) * pageSize + 1}–${Math.min(initialPage * pageSize, total)} of ${total} laptops`}</p><p>{initialRegion.label} · {initialRegion.currency} · compare up to 3</p></div>
+    {initialLaptops.length === 0 ? <div className="border-y border-border px-6 py-20 text-center"><Search className="mx-auto size-9 text-accent" /><h2 className="mt-5 text-3xl">Let’s try a wider search.</h2><p className="mx-auto mt-3 max-w-md text-muted">Try a higher budget or fewer filters. If the catalog is empty, please check back soon.</p><Link href="/laptops" className={buttonVariants({ className: "mt-6", variant: "outline" })}>Reset filters</Link></div> : <div className="grid gap-x-7 gap-y-12 sm:grid-cols-2 xl:grid-cols-3">{initialLaptops.map((l, i) => <LaptopCard key={l.id} laptop={l} entryNumber={(initialPage - 1) * pageSize + i + 1} priority={i === 0} selected={selection.some(s => s.id === l.id)} compareDisabled={selection.length >= MAX_COMPARE_IDS} onCompare={() => toggle(l)} />)}</div>}
+    {pages > 1 && <nav aria-label="Catalog pages" className="mt-10 flex flex-wrap justify-center gap-2">{initialPage > 1 && <Link rel="prev" href={pageHref(initialPage - 1)} className={buttonVariants({ variant: "outline", size: "sm" })}>Previous</Link>}{Array.from({ length: Math.min(7, pages) }, (_, i) => Math.min(Math.max(initialPage - 3, 1), Math.max(1, pages - 6)) + i).map(n => <Link key={n} href={pageHref(n)} aria-current={n === initialPage ? "page" : undefined} aria-label={`Page ${n}`} className={buttonVariants({ variant: n === initialPage ? "primary" : "outline", size: "sm" })}>{n}</Link>)}{initialPage < pages && <Link rel="next" href={pageHref(initialPage + 1)} className={buttonVariants({ variant: "outline", size: "sm" })}>Next</Link>}</nav>}
+    {selection.length > 0 && <aside aria-label="Selected laptops for comparison" className="sticky bottom-4 z-30 mt-10 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border-strong bg-card p-4 shadow-[var(--shadow-elev-2)]"><div className="flex flex-wrap items-center gap-2"><span className="mr-2 text-sm font-semibold" role="status">{selection.length} of 3 selected</span>{selection.map(item => <button key={item.id} type="button" onClick={() => updateSelection(selection.filter(s => s.id !== item.id))} aria-label={`Remove ${item.name} from comparison`} className="inline-flex min-h-11 max-w-52 items-center gap-2 rounded-md border border-border bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring"><span className="truncate">{item.name}</span><X className="size-4 shrink-0" /></button>)}</div><Link href={compareHref(selection.map(s => s.id))} className={buttonVariants()}>Compare laptops <ArrowRight className="size-4" /></Link></aside>}
+  </div>
 }

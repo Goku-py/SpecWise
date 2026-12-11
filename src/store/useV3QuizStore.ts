@@ -47,6 +47,8 @@ export function budgetRangeError(
   max: number | null,
   noMax: boolean,
 ): string | null {
+  if ([min, noMax ? null : max].some((v) => v != null && (!Number.isFinite(v) || v < 0 || v > 10_000_000)))
+    return "Enter a budget between 0 and 10,000,000.";
   if (noMax) return null;
   if (min != null && max != null && min > max)
     return `Minimum (${min}) is above maximum (${max}) — swap them or clear one.`;
@@ -147,10 +149,11 @@ export const useV3QuizStore = create<V3QuizState>()((set) => ({
                 | null,
             },
           ];
-      // First-picked stays primary; single selection ignores importance downstream.
+      // Preserve explicit importance choices; only promote when none remains.
+      const hasPrimary = workloads.some((w) => w.importance === "primary");
       workloads = workloads.map((w, i) => ({
         ...w,
-        importance: i === 0 ? "primary" : w.importance === "primary" ? "secondary" : w.importance,
+        importance: !hasPrimary && i === 0 ? "primary" : w.importance,
       }));
       let requirements = s.profile.requirements;
       if (exists) {
@@ -192,12 +195,14 @@ export const useV3QuizStore = create<V3QuizState>()((set) => ({
   setRegion: (code) =>
     set((s) => {
       const region = getRegion(code);
+      if (region.code === s.profile.region) return s;
       return {
         profile: {
           ...s.profile,
           region: region.code,
           currency: region.currency,
-          budget: { ...s.profile.budget, currency: region.currency },
+          budget: { min: null, max: null, noMax: false, currency: region.currency },
+          requirements: s.profile.requirements.filter((r) => r.id !== "budget"),
         },
       };
     }),
@@ -330,7 +335,7 @@ export const useV3QuizStore = create<V3QuizState>()((set) => ({
       profile: {
         ...s.profile,
         requirements: [
-          ...s.profile.requirements.filter((r) => !(r.id === req.id && r.kind === req.kind)),
+          ...s.profile.requirements.filter((r) => r.id !== req.id),
           req,
         ],
       },

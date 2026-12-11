@@ -14,23 +14,24 @@ export function MoreOptions({
 }) {
   if (!Array.isArray(items) || items.length <= 1) return null
   return (
-    <section aria-labelledby="more-options-heading" className="border border-border bg-card">
-      <div className="flex items-baseline justify-between gap-3 border-b border-border px-5 py-3">
+    <section aria-labelledby="more-options-heading">
+      <div className="mb-8 flex items-baseline justify-between gap-3">
         <h2
           id="more-options-heading"
-          className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted"
+          className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl"
         >
-          Runners-up
+          Also worth a look
         </h2>
-        <span className="font-mono text-[10px] text-text-tertiary">
+        <span className="text-sm text-muted">
           {items.length - 1} more
         </span>
       </div>
-      <div className="px-5">
-        {items.slice(1).map((item, idx) => (
+      <div className="grid gap-10 md:grid-cols-2">
+        {items.slice(1, 3).map((item, idx) => (
           <OptionCard key={item.laptopId} item={item} rank={idx + 2} budget={budget} />
         ))}
       </div>
+      {items.length > 3 && <details className="mt-6 rounded-[8px] border border-border bg-card p-6"><summary className="cursor-pointer text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Explore {items.length - 3} more matches</summary><div className="mt-6 grid gap-6 md:grid-cols-2 xl:grid-cols-3">{items.slice(3).map((item, idx) => <OptionCard key={item.laptopId} item={item} rank={idx + 4} budget={budget} />)}</div></details>}
     </section>
   )
 }

@@ -4,9 +4,9 @@ import { getRegionFromCookies } from "@/lib/region"
 import { parseV3ShareParams, type QuizSearchParams } from "@/lib/share"
 
 export const metadata: Metadata = {
-  title: "Match your work to a laptop — SpecWise",
+  title: "Find your laptop — SpecWise",
   description:
-    "Answer a few questions about your workload, budget and must-haves. Get a ranked laptop short list with the reasoning shown.",
+    "A few simple questions, one at a time. Find a laptop that fits your everyday needs, budget and priorities, with clear reasons for every match.",
   alternates: { canonical: "/quiz" },
 }
 

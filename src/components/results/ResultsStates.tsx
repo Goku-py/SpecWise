@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { removeStored, StorageKey } from "@/lib/storage"
 import { buttonVariants } from "@/components/ui/button"
+import { QUIZ_DRAFT_KEY } from "@/lib/quiz-flow"
 
 /** Static-first loading skeleton (mirrors the quiz loading pattern). */
 export function LoadingSkeleton() {
@@ -37,13 +38,13 @@ function StatePanel({
 }) {
   return (
     <div className="mx-auto max-w-2xl px-4 py-20 sm:px-6">
-      <div className="border border-border bg-card">
+      <div className="overflow-hidden rounded-[10px] border border-border bg-card">
         <div className="border-b border-border px-6 py-3">
-          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">{index}</p>
+          <p className="text-sm font-medium text-accent">{index}</p>
         </div>
         <div className="px-6 py-8">
-          <h2 className="font-serif text-3xl text-foreground">{title}</h2>
-          <div className="mt-3 max-w-lg text-sm leading-relaxed text-muted">{children}</div>
+          <h1 className="text-3xl text-foreground">{title}</h1>
+          <div className="mt-4 max-w-lg text-base leading-relaxed text-muted">{children}</div>
           <div className="mt-6">{action}</div>
         </div>
       </div>
@@ -52,25 +53,27 @@ function StatePanel({
 }
 
 /** Catalog returned nothing. Copy stays awaitingUser-aware. */
-export function NoResults({ awaitingUser }: { awaitingUser: boolean }) {
+export function NoResults({ awaitingUser, notes = [] }: { awaitingUser: boolean; notes?: string[] }) {
   return (
     <StatePanel
       index="No matches / 00"
-      title="No results found"
+      title={awaitingUser ? "Let’s adjust your must-haves" : "Let’s try a different brief"}
       action={
         <Link href="/quiz" className={buttonVariants()}>
-          Refine answers
+          Edit my requirements
         </Link>
       }
     >
       {awaitingUser ? (
         <p>
-          Your must-have requirements rule out the whole catalog. Adjust a hard
-          requirement (such as OS or the minimum budget) and try again.
+          No available laptop meets all of your must-haves. Your required operating
+          system, condition and minimum budget have been kept. Review a requirement
+          to see a new shortlist.
         </p>
       ) : (
         <p>Try adjusting your criteria or broadening the budget.</p>
       )}
+      {awaitingUser && notes.length > 0 && <ul className="mt-4 list-disc space-y-2 pl-5 text-sm">{notes.map((note, i) => <li key={i}>{note}</li>)}</ul>}
     </StatePanel>
   )
 }
@@ -119,7 +122,7 @@ export function InvalidResult() {
 export function StaleNotice() {
   return (
     <div role="status" className="mb-6 border border-accent-warning/40 bg-card px-4 py-3">
-      <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-accent-warning">
+      <p className="text-sm font-medium text-accent-warning">
         Answers changed
       </p>
       <p className="mt-1 text-sm text-foreground">
@@ -134,6 +137,8 @@ export function StaleNotice() {
           onClick={() => {
             removeStored(StorageKey.V3Results)
             removeStored(StorageKey.V3Profile)
+            removeStored(StorageKey.Binding)
+            removeStored(QUIZ_DRAFT_KEY)
           }}
           className={buttonVariants({ variant: "ghost", size: "sm" })}
         >

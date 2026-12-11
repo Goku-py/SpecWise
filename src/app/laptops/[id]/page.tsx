@@ -22,6 +22,7 @@ import { REGION_COOKIE } from "@/proxy"
 import { ExplorerWrapper } from "@/components/laptop/explorer-wrapper"
 import { DetailMatchStrip } from "@/components/compare/detail-match-strip"
 import { buttonVariants } from "@/components/ui/button"
+import { offerAvailability } from "@/components/product/offer-state"
 import { cleanModelName, friendlyConfiguration, friendlyUseCase } from "@/lib/laptop-display"
 import type { LaptopDetail, PriceEntry } from "@/lib/types"
 
@@ -151,16 +152,13 @@ function buildProductJsonLd(laptop: LaptopDetail, region: string): ProductJsonLd
     // the encoded legacy id only if the slug was never backfilled.
     url: new URL(`/laptops/${laptop.slug ?? encodeURIComponent(laptop.id)}`, BASE_URL).toString(),
     ...(isAllowedProductImageUrl(laptop.imageUrl) ? { image: laptop.imageUrl } : {}),
-    ...(pick
+    ...(pick && (laptop as LaptopDetail & { status?: string }).status !== "archived" && offerAvailability(pick, now)
       ? {
           offers: {
             "@type": "Offer",
             priceCurrency: pick.currency,
             price: pick.price,
-            availability:
-              pick.inStock === false
-                ? "https://schema.org/OutOfStock"
-                : "https://schema.org/InStock",
+            availability: offerAvailability(pick, now)!,
             ...(pick.validUntil
               ? { priceValidUntil: new Date(pick.validUntil).toISOString().slice(0, 10) }
               : {}),
@@ -201,20 +199,21 @@ function pickRivals(
 function SpecRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-4 border-b border-border py-2.5 text-sm last:border-b-0">
-      <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.06em] text-muted">{label}</span>
-      <span className="text-right font-mono text-xs text-foreground">{children}</span>
+      <span className="shrink-0 text-sm text-muted">{label}</span>
+      <span className="text-right text-sm text-foreground">{children}</span>
     </div>
   )
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  const index = ["Overview", "Processor", "Graphics", "Memory & Storage", "Display", "Ports & Connectivity", "Physical", "Battery"].indexOf(title) + 1
   return (
-    <div className="border border-border bg-card px-5 py-4">
-      <h2 className="mb-3 border-b border-border pb-2 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
-        {title}
+    <section className="border-t border-border pt-5">
+      <h2 className="mb-5 flex items-baseline gap-4 text-lg font-semibold text-foreground">
+        <span aria-hidden="true" className="font-display text-3xl italic font-normal text-accent">{String(index).padStart(2, "0")}</span>{title}
       </h2>
       <div>{children}</div>
-    </div>
+    </section>
   )
 }
 
@@ -236,6 +235,7 @@ export default async function LaptopDetailPage({
   // serves HTTP 308 in Server Components).
   if (matchedLegacyId && raw.slug) permanentRedirect(`/laptops/${raw.slug}`)
   const laptop: LaptopDetail = raw
+  const available = (raw as LaptopDetail & { status?: string }).status !== "archived"
   // Phase 3: the request region drives JSON-LD so structured data prices the
   // same region the visible UI prices (DetailPricingTable filters by cookie).
   const cookieStore = await cookies()
@@ -280,6 +280,8 @@ export default async function LaptopDetailPage({
     url: p.url,
     affiliateUrl: p.affiliateUrl,
     href: buyHrefs.get(`${p.retailer}-${p.region}`) ?? null,
+    inStock: p.inStock,
+    validUntil: p.validUntil == null ? null : new Date(p.validUntil).toISOString(),
   }))
 
   // Internal linking for the programmatic comparison routes: pick similar
@@ -331,7 +333,7 @@ export default async function LaptopDetailPage({
   ])
 
   return (
-    <div className="mx-auto max-w-[88rem] px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: stringifyJsonLd(buildProductJsonLd(laptop, region)) }}
@@ -341,7 +343,7 @@ export default async function LaptopDetailPage({
         dangerouslySetInnerHTML={{ __html: stringifyJsonLd(breadcrumbJsonLd) }}
       />
 
-      <nav aria-label="Breadcrumb" className="mb-6 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+      <nav aria-label="Breadcrumb" className="mb-6 text-xs uppercase tracking-[0.12em] text-muted">
         <Link href="/" className="transition-colors hover:text-foreground">
           Home
         </Link>
@@ -354,42 +356,42 @@ export default async function LaptopDetailPage({
       </nav>
 
       {/* Dossier header */}
-      <header className="mb-8 border-b border-border pb-8">
+      <header className="mb-10 border-b border-border pb-10">
         <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-8">
             <p className="kicker mb-3">
-              Laptop details · {laptop.brand}
+              The hardware field guide / {laptop.brand}
             </p>
-            <h1 className="text-heading text-foreground">
+            <h1 className="text-[clamp(3rem,6vw,5.5rem)] leading-[1] tracking-[-0.05em] text-foreground">
               {displayName}
             </h1>
-            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
+            <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted">
               {useCase}
               {configuration ? ` · ${configuration}` : ""}
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              <span className="border border-border px-2 py-1 font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
+              <span className="border border-border px-2 py-1 text-xs uppercase tracking-[0.12em] text-muted">
                 {laptop.os}
               </span>
               {laptop.isPopular && (
-                <span className="border border-accent/40 px-2 py-1 font-mono text-[10px] uppercase tracking-[0.1em] text-accent">
+                <span className="border border-accent/40 px-2 py-1 text-xs uppercase tracking-[0.12em] text-accent">
                   Popular
                 </span>
               )}
               {laptop.reviewScore != null && (
-                <span className="border border-border px-2 py-1 font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
+                <span className="border border-border px-2 py-1 text-xs uppercase tracking-[0.12em] text-muted">
                   Review {laptop.reviewScore.toFixed(1)}
                 </span>
               )}
               {laptop.isRefurbished && (
-                <span className="border border-accent-warning/40 px-2 py-1 font-mono text-[10px] uppercase tracking-[0.1em] text-accent-warning">
+                <span className="border border-accent-warning/40 px-2 py-1 text-xs uppercase tracking-[0.12em] text-accent-warning">
                   Refurbished
                 </span>
               )}
             </div>
           </div>
           <div className="lg:col-span-4">
-            <DetailPriceLine rows={priceRows} />
+            <DetailPriceLine rows={priceRows} initialRegion={region} available={available} />
             <div className="mt-4 flex flex-wrap gap-2">
               <Link href={compareHref([laptop.id])} className={buttonVariants({ variant: "outline" })}>
                 Compare this laptop
@@ -403,6 +405,7 @@ export default async function LaptopDetailPage({
       </header>
 
       {/* Stored match context — renders only when bound results match this laptop */}
+      {!available && <div role="status" className="mb-8 rounded-[8px] border border-accent-warning/30 bg-card p-6"><h2 className="text-lg font-semibold">This laptop has left the active catalog</h2><p className="mt-2 text-sm leading-relaxed text-muted">The specifications are kept for reference. Browse current laptops for available alternatives.</p><Link href="/laptops" className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-accent hover:underline">Explore current laptops →</Link></div>}
       <DetailMatchStrip laptopId={laptop.id} />
 
       <div className="grid gap-6 lg:grid-cols-12">
@@ -422,17 +425,17 @@ export default async function LaptopDetailPage({
           <section aria-labelledby="at-a-glance">
             <h2
               id="at-a-glance"
-              className="mb-3 font-mono text-[10px] uppercase tracking-[0.16em] text-muted"
+              className="mb-4 text-xl font-semibold"
             >
-              At a glance
+              The essentials
             </h2>
-            <dl className="grid gap-px border border-border bg-border">
+            <dl className="grid gap-px overflow-hidden rounded-[8px] border border-border bg-border">
               {keyEvidence.map(([label, value]) => (
                 <div key={label} className="flex items-baseline justify-between gap-4 bg-card px-4 py-3">
-                  <dt className="shrink-0 font-mono text-[9px] uppercase tracking-[0.1em] text-muted">
+                  <dt className="shrink-0 text-sm text-muted">
                     {label}
                   </dt>
-                  <dd className="text-right font-mono text-xs text-foreground">{value}</dd>
+                  <dd className="text-right text-sm font-medium text-foreground">{value}</dd>
                 </div>
               ))}
             </dl>
@@ -444,7 +447,8 @@ export default async function LaptopDetailPage({
       </div>
 
       {/* Spec sections grid */}
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mb-7 mt-16 flex flex-wrap items-baseline justify-between gap-4 border-b border-border pb-5 sm:mt-24"><h2 className="text-3xl tracking-tight sm:text-4xl">The complete <span className="font-display italic font-normal">specification.</span></h2><span className="text-xs uppercase tracking-[0.12em] text-muted">Reference / 01–08</span></div>
+      <div className="grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
         {/* Overview */}
         <Section title="Overview">
           <SpecRow label="Brand">{laptop.brand}</SpecRow>
@@ -470,7 +474,7 @@ export default async function LaptopDetailPage({
         </Section>
 
         {/* Memory & Storage */}
-        <Section title="Memory &amp; Storage">
+        <Section title="Memory & Storage">
           <SpecRow label="RAM">{laptop.ramAmount} GB{laptop.ramType ? ` ${laptop.ramType}` : ""}</SpecRow>
           <SpecRow label="Upgradeable">{laptop.ramUpgradeable ? "Yes" : "No"}</SpecRow>
           <SpecRow label="Storage">{laptop.storageAmount} GB {laptop.storageType}</SpecRow>
@@ -489,7 +493,7 @@ export default async function LaptopDetailPage({
         </Section>
 
         {/* Ports & Connectivity */}
-        <Section title="Ports &amp; Connectivity">
+        <Section title="Ports & Connectivity">
           {laptop.ports.length > 0 && (
             <SpecRow label="Ports">{laptop.ports.join(", ")}</SpecRow>
           )}
@@ -515,7 +519,7 @@ export default async function LaptopDetailPage({
       </div>
 
       {/* Pricing by retailer — scoped to the visitor's selected region */}
-      <DetailPricingTable rows={priceRows} />
+      <DetailPricingTable rows={priceRows} initialRegion={region} available={available} />
 
       {/* Internal linking into the programmatic comparison routes */}
         {comparisonLinks.length > 0 && (
@@ -526,11 +530,11 @@ export default async function LaptopDetailPage({
           <div className="flex items-baseline justify-between gap-3 border-b border-border px-5 py-3">
             <h2
               id="compare-similar-devices"
-              className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted"
+              className="text-xs uppercase tracking-[0.12em] text-muted"
             >
               Compare with similar devices
             </h2>
-            <span className="font-mono text-[10px] text-text-tertiary">Head to head</span>
+            <span className="text-xs text-text-tertiary">Head to head</span>
           </div>
           <ul className="divide-y divide-border">
             {comparisonLinks.map(r => (
@@ -539,7 +543,7 @@ export default async function LaptopDetailPage({
                   href={r.href}
                   className="flex min-h-11 items-center gap-3 px-5 py-3 text-sm text-foreground transition-colors hover:bg-card-hover hover:text-accent"
                 >
-                  <span className="font-mono text-[10px] text-text-tertiary">vs</span>
+                  <span className="text-xs text-text-tertiary">vs</span>
                   {r.label}
                   <span className="ml-auto font-mono text-xs text-text-tertiary">↗</span>
                 </Link>

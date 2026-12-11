@@ -11,7 +11,7 @@ const ExplodedLaptop = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="h-64 rounded-2xl bg-card animate-pulse ring-1 ring-border/60" />
+      <div className="h-64 rounded-[8px] bg-card animate-pulse ring-1 ring-border/60" />
     ),
   }
 )
@@ -45,7 +45,7 @@ export default function ExplorerSection({ laptop }: { laptop: LaptopDetail }) {
               setActiveLayer(activeLayer === layer.id ? null : layer.id)
             }
             aria-pressed={activeLayer === layer.id}
-            className="font-mono text-[10px] uppercase rounded border border-border bg-card px-2 py-1 transition hover:bg-card-hover aria-pressed:border-accent aria-pressed:text-accent"
+            className="text-sm uppercase rounded border border-border bg-card px-2 py-1 transition hover:bg-card-hover aria-pressed:border-accent aria-pressed:text-accent"
           >
             {layer.label}
           </button>
@@ -53,7 +53,7 @@ export default function ExplorerSection({ laptop }: { laptop: LaptopDetail }) {
       </div>
 
       {/* Canvas */}
-      <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
+      <p className="mb-2 text-sm font-medium text-muted">
         Exploded view — click a part to inspect its real specs
       </p>
       <ExplodedLaptop

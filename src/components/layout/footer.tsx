@@ -5,9 +5,9 @@ import { ILLUSTRATIVE_CREDIT_URL } from "@/lib/illustrative-images"
 
 const INDEX_LINKS = [
   { href: "/quiz", label: "Start a match", index: "01" },
-  { href: "/laptops", label: "Catalog", index: "02" },
+  { href: "/laptops", label: "Explore laptops", index: "02" },
   { href: "/compare", label: "Compare", index: "03" },
-  { href: "/methodology", label: "Method", index: "04" },
+  { href: "/methodology", label: "How it works", index: "04" },
   { href: "/about", label: "About", index: "05" },
   { href: "/settings", label: "Settings", index: "06" },
 ] as const
@@ -29,26 +29,26 @@ export function Footer() {
               hardware requirements and show the reasoning, trade-offs and limits
               behind every pick.
             </p>
-            <p className="mt-5 font-mono text-[10px] uppercase leading-relaxed tracking-[0.12em] text-text-tertiary">
-              Engine {SCORING_VERSION_V3} · Independent research · No paid placement
+            <p className="mt-5 font-mono text-xs uppercase leading-relaxed tracking-[0.12em] text-text-tertiary">
+              Engine {SCORING_VERSION_V3} · Clear reasoning · No paid placement
             </p>
           </div>
 
           <nav aria-labelledby="footer-index" className="lg:col-span-4">
             <h3
               id="footer-index"
-              className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted"
+              className="font-mono text-xs uppercase tracking-[0.16em] text-muted"
             >
-              Index
+              Explore
             </h3>
             <ul className="mt-4 grid grid-cols-2 gap-x-6">
-              {INDEX_LINKS.map(({ href, label }) => (
+              {INDEX_LINKS.map(({ href, label, index }) => (
                 <li key={href}>
                   <Link
                     href={href}
                     className="flex min-h-9 items-baseline gap-2 border-b border-border py-2 text-sm text-foreground transition-colors hover:text-accent"
                   >
-                    {label}
+                    <span aria-hidden="true" className="mr-2 font-mono text-xs text-accent">{index}</span>{label}
                   </Link>
                 </li>
               ))}
@@ -56,7 +56,7 @@ export function Footer() {
           </nav>
 
           <div className="lg:col-span-3">
-            <h3 className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+            <h3 className="font-mono text-xs uppercase tracking-[0.16em] text-muted">
               Source &amp; contact
             </h3>
             <ul className="mt-4 space-y-2 text-sm text-muted">
@@ -91,7 +91,7 @@ export function Footer() {
                 <Link
                   key={href}
                   href={href}
-                  className="font-mono text-[10px] uppercase tracking-[0.12em] text-text-tertiary transition-colors hover:text-foreground"
+                  className="font-mono text-xs uppercase tracking-[0.12em] text-text-tertiary transition-colors hover:text-foreground"
                 >
                   {label}
                 </Link>
@@ -112,10 +112,10 @@ export function Footer() {
             </Link>
             .
           </p>
-          <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.12em] text-text-tertiary">
+          <p className="mt-3 font-mono text-xs uppercase tracking-[0.12em] text-text-tertiary">
             © {new Date().getFullYear()} SpecWise
           </p>
-          <p className="mt-2 font-mono text-[10px] leading-relaxed tracking-[0.04em] text-text-tertiary">
+          <p className="mt-2 font-mono text-xs leading-relaxed tracking-[0.04em] text-text-tertiary">
             Photography:{" "}
             <a
               href={ILLUSTRATIVE_CREDIT_URL}

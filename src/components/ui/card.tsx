@@ -2,13 +2,12 @@ import { cn } from "@/lib/utils"
 import type { HTMLAttributes } from "react"
 
 /**
- * SpecWise panel: square, ruled, flat. No elevation — separation comes
- * from the 1px rule and the paper tone step.
+ * Shared rounded surface with a subtle boundary and restrained elevation.
  */
 export function Card({ className, children, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("rounded-sm border border-border bg-card p-6", className)}
+      className={cn("rounded-2xl border border-border bg-card p-6 shadow-[var(--shadow-elev-1)] sm:p-8", className)}
       {...props}
     >
       {children}

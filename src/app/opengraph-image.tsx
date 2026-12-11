@@ -16,8 +16,8 @@ export default async function OpengraphImage() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background: "#F3EFE4",
-          color: "#15140F",
+          background: "#F1F0EB",
+          color: "#171914",
           padding: "64px 80px",
           fontFamily: "sans-serif",
         }}
@@ -30,12 +30,12 @@ export default async function OpengraphImage() {
                 display: "flex",
                 width: 38,
                 height: 38,
-                background: "#1B35D6",
+                background: "#B33F24",
                 borderRadius: 4,
               }}
             >
-              <div style={{ position: "absolute", top: 8, left: 7, width: 24, height: 3, background: "#F3EFE4" }} />
-              <div style={{ position: "absolute", top: 16, left: 7, width: 16, height: 3, background: "#F3EFE4" }} />
+              <div style={{ position: "absolute", top: 8, left: 7, width: 24, height: 3, background: "#F1F0EB" }} />
+              <div style={{ position: "absolute", top: 16, left: 7, width: 16, height: 3, background: "#F1F0EB" }} />
               <div
                 style={{
                   position: "absolute",
@@ -43,8 +43,8 @@ export default async function OpengraphImage() {
                   top: 20,
                   width: 11,
                   height: 6,
-                  borderLeft: "3px solid #D9F26A",
-                  borderBottom: "3px solid #D9F26A",
+                  borderLeft: "3px solid #D8ED79",
+                  borderBottom: "3px solid #D8ED79",
                   transform: "rotate(-45deg)",
                 }}
               />
@@ -56,7 +56,7 @@ export default async function OpengraphImage() {
                 fontSize: 14,
                 letterSpacing: "0.18em",
                 fontFamily: "monospace",
-                color: "#5C574B",
+                color: "#5B6054",
                 marginLeft: 8,
               }}
             >
@@ -69,7 +69,7 @@ export default async function OpengraphImage() {
               fontSize: 14,
               letterSpacing: "0.16em",
               fontFamily: "monospace",
-              color: "#1B35D6",
+              color: "#B33F24",
             }}
           >
             2026 EDITION
@@ -77,7 +77,7 @@ export default async function OpengraphImage() {
         </div>
 
         <div style={{ display: "flex", flexDirection: "column" }}>
-          <div style={{ display: "flex", width: 96, height: 3, background: "#1B35D6", marginBottom: 30 }} />
+          <div style={{ display: "flex", width: 96, height: 3, background: "#B33F24", marginBottom: 30 }} />
           <div
             style={{
               display: "flex",
@@ -88,7 +88,7 @@ export default async function OpengraphImage() {
               letterSpacing: "-0.03em",
             }}
           >
-            Buy the laptop your work actually needs.
+            Find your kind of power.
           </div>
         </div>
 
@@ -96,16 +96,16 @@ export default async function OpengraphImage() {
           style={{
             display: "flex",
             justifyContent: "space-between",
-            borderTop: "1px solid #D7D0BE",
+            borderTop: "1px solid #D4D5CA",
             paddingTop: 20,
             fontFamily: "monospace",
             fontSize: 18,
             letterSpacing: "0.06em",
-            color: "#5C574B",
+            color: "#5B6054",
           }}
         >
-          <div style={{ display: "flex" }}>WORKLOAD → REQUIREMENTS → RANKED SHORT LIST</div>
-          <div style={{ display: "flex", color: "#1B35D6" }}>NO PAID PLACEMENT</div>
+          <div style={{ display: "flex" }}>INDEPENDENT LAPTOP GUIDANCE</div>
+          <div style={{ display: "flex", color: "#B33F24" }}>NO PAID PLACEMENT</div>
         </div>
       </div>
     ),

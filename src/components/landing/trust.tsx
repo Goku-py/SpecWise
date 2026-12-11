@@ -52,7 +52,7 @@ export function Trust({ laptopCount, priceCount, regionCount }: TrustProps) {
               Matching runs on spec sheets and your workload profile. Commissions
               never touch the ranking — the price you pay does, through Value.
             </p>
-            <p className="mt-6 font-mono text-[10px] uppercase leading-relaxed tracking-[0.14em] text-muted">
+            <p className="mt-6 font-mono text-xs uppercase leading-relaxed tracking-[0.14em] text-muted">
               {laptopCount.toLocaleString()} machines · {priceCount.toLocaleString()} price points ·{" "}
               {regionCount.toLocaleString()} regions
             </p>
@@ -72,7 +72,7 @@ export function Trust({ laptopCount, priceCount, regionCount }: TrustProps) {
                     {row.title}
                   </h3>
                   <p className="text-sm leading-relaxed text-muted sm:col-span-7">{row.body}</p>
-                  <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-text-tertiary sm:col-span-1 sm:text-right">
+                  <p className="font-mono text-xs uppercase tracking-[0.12em] text-text-tertiary sm:col-span-1 sm:text-right">
                     {row.tag}
                   </p>
                 </div>

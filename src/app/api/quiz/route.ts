@@ -31,6 +31,9 @@ export const POST = withLogging(async (request) => {
       return NextResponse.json({ error: "Invalid JSON" }, { status: 400 })
     }
 
+    if (typeof body !== "object" || body === null || Array.isArray(body)) {
+      return NextResponse.json({ error: "Request body must be an object" }, { status: 400 })
+    }
     const bodyRec = body as Record<string, unknown>
     if (bodyRec.schemaVersion !== "v3" || bodyRec.profile == null) {
       return NextResponse.json(
