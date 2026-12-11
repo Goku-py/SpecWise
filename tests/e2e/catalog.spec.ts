@@ -52,6 +52,8 @@ test.describe("catalog page", () => {
   test("pagination preserves selected filter and sort parameters", async ({ page }) => {
     const errors = collectConsoleErrors(page)
     await page.goto("/laptops?os=windows&sort=price-asc")
+    await expect(page.getByLabel("Operating system", { exact: true })).toHaveValue("windows")
+    await expect(page.getByLabel("Sort by", { exact: true })).toHaveValue("price-asc")
     const next = page.getByRole("navigation", { name: "Catalog pages" }).getByRole("link", { name: "Next", exact: true })
     await expect(next).toBeVisible()
     const nextURL = new URL((await next.getAttribute("href"))!, page.url())

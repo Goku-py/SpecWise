@@ -22,8 +22,24 @@ describe("backend request and publication boundaries", () => {
     expect(response.status).toBe(400)
     expect(mocks.findMany).not.toHaveBeenCalled()
   })
+  it.each(["US", "IN", "GB", "DE", "CA", "AU"])("normalizes lowercase %s before validating and reading its catalog", async code => {
+    const currency = ({ US: "USD", IN: "INR", GB: "GBP", DE: "EUR", CA: "CAD", AU: "AUD" } as Record<string, string>)[code]
+    const profile = quickToProfile({ workloads: [{ id: "study-office" }], region: code.toLowerCase(), currency, noMax: true })
+    mocks.findMany.mockResolvedValueOnce([])
+    const response = await POST(new Request("https://specwise.test/api/quiz", { method: "POST", body: JSON.stringify({ schemaVersion: "v3", profile }) }))
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ region: code, currency })
+    expect(mocks.findMany.mock.calls[0][0].include.prices.where).toEqual({ region: code })
+  })
+  it("preserves the public unsupported-region error before catalog reads", async () => {
+    const profile = quickToProfile({ workloads: [{ id: "study-office" }], region: "XX", currency: "USD", noMax: true })
+    const response = await POST(new Request("https://specwise.test/api/quiz", { method: "POST", body: JSON.stringify({ schemaVersion: "v3", profile }) }))
+    expect(response.status).toBe(400)
+    expect(await response.json()).toEqual({ error: "Unsupported region" })
+    expect(mocks.findMany).not.toHaveBeenCalled()
+  })
   it("rejects a budget/currency mismatch before loading regional prices", async () => {
-    const profile = quickToProfile({ workloads: [{ id: "study-office" }], region: "IN", currency: "USD", budgetMax: 1000 });
+    const profile = quickToProfile({ workloads: [{ id: "study-office" }], region: "in", currency: "USD", budgetMax: 1000 });
     const response = await POST(new Request("https://specwise.test/api/quiz", { method: "POST", body: JSON.stringify({ schemaVersion: "v3", profile }) }));
     expect(response.status).toBe(400);
     expect((await response.json()).issues).toEqual(expect.arrayContaining([expect.stringContaining("Currency must be INR")]));

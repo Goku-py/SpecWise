@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest"
 import { apiBase, bearerHeaders, getJson, uniqueIp, xffHeader } from "./helpers"
+import { getRegion, normalizeRegion } from "@/lib/regions"
 import type { CanonicalProfile } from "@/lib/recommend/v3/types"
 
-function v3body(region: string): unknown {
+function v3body(region: string) {
+  const currency = getRegion(normalizeRegion(region) ?? "US").currency
   const profile: CanonicalProfile = {
     schemaVersion: "v3",
     region,
-    currency: "USD",
+    currency,
     workloads: [{ id: "study-office", importance: "primary", subprofile: null }],
-    budget: { min: null, max: null, noMax: true, currency: "USD" },
+    budget: { min: null, max: null, noMax: true, currency },
     priorities: [],
     requirements: [],
   };
@@ -32,16 +34,32 @@ describe("region allowlist (API boundary)", () => {
   })
 
   it("quiz: supported regions accepted (incl. lowercase normalization)", async () => {
-    for (const region of ["US", "IN", "us"]) {
+    for (const region of ["US", "IN", "us", "in"]) {
       const ip = uniqueIp()
-      const res = await getJson<{ items: unknown[]; total: number }>(`${apiBase}/api/quiz`, {
+      const res = await getJson<{ items: unknown[]; total: number; region: string; currency: string }>(`${apiBase}/api/quiz`, {
         method: "POST",
         headers: { "content-type": "application/json", ...xffHeader(ip) },
         body: JSON.stringify(v3body(region)),
       })
       expect(res.status, `region ${region}`).toBe(200)
       expect(res.body.total).toBeGreaterThan(0)
+      expect(res.body.region).toBe(region.toUpperCase())
+      expect(res.body.currency).toBe(getRegion(region.toUpperCase()).currency)
     }
+  })
+
+  it("quiz: an actual regional currency mismatch remains 400", async () => {
+    const body = v3body("in")
+    body.profile.currency = "USD"
+    body.profile.budget.currency = "USD"
+    const res = await getJson<{ error: string; issues: string[] }>(`${apiBase}/api/quiz`, {
+      method: "POST",
+      headers: { "content-type": "application/json", ...xffHeader(uniqueIp()) },
+      body: JSON.stringify(body),
+    })
+    expect(res.status).toBe(400)
+    expect(res.body.error).toBe("Invalid v3 profile")
+    expect(res.body.issues).toEqual(expect.arrayContaining([expect.stringContaining("Currency must be INR")]))
   })
 
   it("admin laptops: unsupported region → 400, supported → 200", async () => {

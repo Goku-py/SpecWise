@@ -54,6 +54,15 @@ describe("PATCH /api/laptops/[id]", () => {
     expect((res.body as ErrorResponse).error).toBe("Field reviewScore must be a number")
   })
 
+  it.each([
+    { body: { ramAmount: 16.5 }, message: "whole number" },
+    { body: { weight: -1 }, message: "Cannot be negative" },
+  ])("rejects invalid numeric specifications before writes: $message", async ({ body, message }) => {
+    const res = await patch(targetId, body)
+    expect(res.status).toBe(400)
+    expect((res.body as ErrorResponse).error).toContain(message)
+  })
+
   it("returns 404 for a nonexistent id", async () => {
     const res = await patch("does-not-exist-xyz", { notes: "x" })
 

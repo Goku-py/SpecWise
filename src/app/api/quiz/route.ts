@@ -42,16 +42,23 @@ export const POST = withLogging(async (request) => {
       )
     }
 
-    const v3parse = CanonicalProfileSchema.safeParse(bodyRec.profile)
+    // Normalize the transport's legacy case-insensitive region contract before
+    // strict canonical validation. Currency values are deliberately untouched:
+    // changing a currency must never reinterpret the supplied numeric budget.
+    let canonicalInput = bodyRec.profile
+    if (typeof canonicalInput === "object" && canonicalInput !== null && !Array.isArray(canonicalInput)) {
+      const inputProfile = canonicalInput as Record<string, unknown>
+      const region = normalizeRegion(inputProfile.region === undefined ? "US" : inputProfile.region)
+      if (!region) return NextResponse.json({ error: "Unsupported region" }, { status: 400 })
+      canonicalInput = { ...inputProfile, region }
+    }
+    const v3parse = CanonicalProfileSchema.safeParse(canonicalInput)
     if (!v3parse.success) {
       const issues = v3parse.error.issues.map(i => `${i.path.join(".")}: ${i.message}`)
       return NextResponse.json({ error: "Invalid v3 profile", issues }, { status: 400 })
     }
     const profile = v3parse.data
-    const region = normalizeRegion(profile.region)
-    if (!region) {
-      return NextResponse.json({ error: "Unsupported region" }, { status: 400 })
-    }
+    const region = profile.region
 
     // Single cached query for the active catalog filtered by region
     const rawCatalog = await getActiveCatalog(region)

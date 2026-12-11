@@ -46,7 +46,7 @@ async function toExpertChoice(page: Page, gaming = false) {
   await expect(page.getByRole("heading", { name: "Want to add any exact specifications?" })).toBeVisible();
 }
 async function toReview(page: Page) {
-  await page.getByRole("button", { name: "I'm ready for my shortlist Review my answers next.", exact: true }).click();
+  await page.getByRole("button", { name: /^I'm ready for my shortlist\b/ }).click();
   await next(page, "Review my answers");
   await expect(page.getByRole("heading", { name: "Your next laptop, in a few words." })).toBeVisible();
 }

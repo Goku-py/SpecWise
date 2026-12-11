@@ -25,6 +25,9 @@ describe("catalog numeric writes match Prisma column types", () => {
     expect(validateLaptopPatch({ cpuCores: 2_147_483_648 }).error).toBeDefined()
     expect(validateLaptopPatch({ reviewScore: 11 }).error).toBeDefined()
   })
+  it.each(["abc", true, null, NaN, Infinity])("preserves stable numeric type errors for %s", value => {
+    expect(validateLaptopPatch({ reviewScore: value }).error).toBe("Field reviewScore must be a number")
+  })
   it("does not coerce booleans or arrays into numeric specifications", () => {
     expect(LaptopFormSchema.safeParse({ ...valid, cpuCores: true }).success).toBe(false)
     expect(LaptopFormSchema.safeParse({ ...valid, batteryLife: [] }).success).toBe(false)

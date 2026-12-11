@@ -80,6 +80,22 @@ The initial browser test attempt failed before launching because Chromium was ab
 
 ## Remaining release gates and limits
 
+### Follow-up from the supplied CI logs
+
+The first CI run on `c1ddafc` reported four API failures and four E2E failures.
+The fixes preserve strict canonical currency/numeric validation while restoring
+case-insensitive API region normalization and the stable numeric type-error text.
+Region fixtures now supply the correct regional currency and assert rejection of
+real mismatches. The quiz E2E helper selects its action by the primary label,
+independent of explanatory copy. Catalog selects now have separate explicit labels
+so option text does not contaminate their accessible names; pagination tests check
+the controls both before and after navigation.
+
+Local follow-up verification: 43 unit suites, **455 passed / 9 skipped**;
+TypeScript and whole-repository lint passed. The corrected live API and browser
+journeys still require the seeded CI environment; these local checks do not claim
+that the supplied integration/E2E failures have already passed on a rerun.
+
 1. Verify the integrated art direction at 360px, 768px and 1440px, light/dark and reduced motion in an allowed browser. Source integration is complete, not a substitute for rendered QA.
 2. Legacy exhausted DTOs are now guarded on results and shared personalization consumers; unit regressions pass. Execute the authored browser journey for this compatibility case when local-origin access is available.
 3. Apply and test the price-sync migration only against a confirmed target with authorization. Exercise concurrent queue claims, failed/unpriced rows, importer rollback and cron authentication on a disposable database before production rollout.

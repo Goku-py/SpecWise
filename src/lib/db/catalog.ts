@@ -76,6 +76,11 @@ export function validateLaptopPatch(body: unknown): { data: LaptopPatchData; err
         data[key] = value
       }
     } else if ((LAPTOP_EDITABLE_FIELDS.number as readonly string[]).includes(key)) {
+      // Retain the public PATCH type-error contract while shared numeric rules
+      // add integer/range validation for values that really are numbers.
+      if (typeof value !== "number" || !Number.isFinite(value)) {
+        return { data: {}, error: `Field ${key} must be a number` }
+      }
       const parsed = laptopNumberSchema(key).safeParse(value)
       if (!parsed.success) return { data: {}, error: `Field ${key}: ${parsed.error.issues[0]?.message ?? "Invalid number"}` }
       data[key] = parsed.data
