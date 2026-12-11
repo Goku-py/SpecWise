@@ -128,12 +128,12 @@ test.describe("guided adaptive quiz", () => {
     await next(page);
     await expect(page.getByRole("button", { name: /^₹40,000/ })).toBeVisible();
     await next(page);
-    await expect(page.getByRole("alert")).toContainText("Choose a budget");
+    await expect(page.getByRole("region", { name: "Guided laptop quiz" }).getByRole("alert")).toContainText("Choose a budget");
     await page.getByRole("button", { name: "Enter my own budget", exact: true }).click();
     await page.getByLabel("Maximum budget (INR)").fill("-1");
     await next(page);
     await expect(page.getByRole("heading", { name: "What's your comfortable maximum?" })).toBeVisible();
-    await expect(page.getByRole("alert").first()).toContainText("between 0 and 10,000,000");
+    await expect(page.getByRole("region", { name: "Guided laptop quiz" }).getByRole("alert").first()).toContainText("between 0 and 10,000,000");
     await page.getByLabel("Maximum budget (INR)").fill("65000");
     await next(page);
     await expect(page.getByRole("heading", { name: "Anything else you'll use it for?" })).toBeVisible();
@@ -163,7 +163,7 @@ test.describe("guided adaptive quiz", () => {
     await toExpertChoice(page);
     await toReview(page);
     await page.getByRole("button", { name: "Find my matches", exact: true }).click();
-    await expect(page.getByRole("alert")).toContainText("temporarily unavailable");
+    await expect(page.getByRole("region", { name: "Guided laptop quiz" }).getByRole("alert")).toContainText("temporarily unavailable");
     fail = false;
     await page.getByRole("button", { name: "Find my matches", exact: true }).click();
     await expect(page).toHaveURL(/\/results/);

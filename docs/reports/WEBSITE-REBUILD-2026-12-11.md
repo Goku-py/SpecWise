@@ -96,6 +96,12 @@ TypeScript and whole-repository lint passed. The corrected live API and browser
 journeys still require the seeded CI environment; these local checks do not claim
 that the supplied integration/E2E failures have already passed on a rerun.
 
+The first follow-up CI run (`48791530363`, commit `88a330b`) passed the API,
+unit/lint/type and production-build jobs. Playwright reached 23 passing tests;
+two assertions collided with Next.js's separate route-announcement alert. Those
+assertions are now scoped to the named quiz region, preserving both accessible
+alerts and their behavior. The next CI run verifies this final selector fix.
+
 1. Verify the integrated art direction at 360px, 768px and 1440px, light/dark and reduced motion in an allowed browser. Source integration is complete, not a substitute for rendered QA.
 2. Legacy exhausted DTOs are now guarded on results and shared personalization consumers; unit regressions pass. Execute the authored browser journey for this compatibility case when local-origin access is available.
 3. Apply and test the price-sync migration only against a confirmed target with authorization. Exercise concurrent queue claims, failed/unpriced rows, importer rollback and cron authentication on a disposable database before production rollout.
